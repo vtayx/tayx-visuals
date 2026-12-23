@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "tayxvisuals",
+  "version": "1.0.0",
+  "name": "Tayx Visuals",
+  "description": "Hit Sounds, Cosmetics, Pack Mixer und HUD-Essentials.",
+  "environment": "client",
+  "mixins": ["tayxvisuals.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.0", "minecraft": "1.21.11", "java": ">=21" }
+}

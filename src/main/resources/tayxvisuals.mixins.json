@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "de.tayx.visuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ClientMixin", "KeyboardMixin", "AttackMixin", "HudMixin", "ZoomMixin", "CapeMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
