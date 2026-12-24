@@ -1,0 +1,183 @@
+package de.tayx.visuals;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Liste aller Module und ihrer Einstellungen. */
+public class Modules {
+	public static final String[] CATEGORIES = {"Cosmetics", "Effects", "HUD", "Visual", "Pack Mixer"};
+	public static final int MIXER = 4;
+
+	public static final String[] COLOR_NAMES = {"Purple", "Gold", "Black", "Red", "White", "Blue", "Green", "Pink", "Cyan", "Orange"};
+	public static final int[] COLORS = {0xFF9B4DFF, 0xFFE8B923, 0xFF2A2A30, 0xFFE0394B, 0xFFF0F0F5,
+		0xFF3B82F6, 0xFF3DDC6B, 0xFFFF7EC1, 0xFF35D6E8, 0xFFFF8A2B};
+
+	public enum Preview { NONE, PLAYER, KILL }
+
+	/** multi = mehrere gleichzeitig waehlbar */
+	public record Group(String key, String label, String[] options, boolean multi, int def) {
+		public boolean color() {
+			return options == COLOR_NAMES;
+		}
+
+		public boolean selected(int index) {
+			return multi ? (Config.value(key, def) & (1 << index)) != 0 : index() == index;
+		}
+
+		public int index() {
+			return Math.floorMod(Config.value(key, def), options.length);
+		}
+
+		public void click(int index) {
+			int next = multi ? Config.value(key, def) ^ (1 << index) : index;
+			Config.get().values.put(key, next);
+			Config.save();
+		}
+
+		public int argb() {
+			return COLORS[index()];
+		}
+	}
+
+	public record Module(String id, int cat, String name, String desc, boolean def, Preview preview, List<Group> groups) {}
+
+	public static final List<Module> ALL = new ArrayList<>();
+
+	private static Group multi(String key, String label, String... options) {
+		return new Group(key, label, options, true, 1);
+	}
+
+	private static Group one(String key, String label, int def, String... options) {
+		return new Group(key, label, options, false, def);
+	}
+
+	private static Group color(String key, int def) {
+		return new Group(key, "Color", COLOR_NAMES, false, def);
+	}
+
+	private static void add(String id, int cat, String name, String desc, boolean def, Preview preview, Group... groups) {
+		ALL.add(new Module(id, cat, name, desc, def, preview, List.of(groups)));
+	}
+
+	public static Module byId(String id) {
+		for (Module m : ALL) if (m.id().equals(id)) return m;
+		return null;
+	}
+
+	public static Group group(String key) {
+		for (Module m : ALL) {
+			for (Group g : m.groups()) if (g.key().equals(key)) return g;
+		}
+		throw new IllegalArgumentException(key);
+	}
+
+	static {
+		Preview p = Preview.PLAYER;
+		add("wings", 0, "Wings", "Flapping 3D wings", false, p,
+			multi("wings.style", "Style (pick several)", "Angel", "Demon", "Butterfly", "Crystal", "Fairy"), color("wings.color", 4),
+			one("wings.speed", "Flap speed", 1, "Slow", "Normal", "Fast"), one("wings.size", "Size", 1, "Small", "Normal", "Big"));
+		add("hat", 0, "Hats", "3D hats and ears", false, p,
+			multi("hat.style", "Style (pick several)", "Top Hat", "Crown", "Santa", "Cat Ears", "Bunny Ears", "Horns", "Witch", "Headphones"),
+			color("hat.color", 3));
+		add("face", 0, "Face", "Glasses, mask and more", false, p,
+			multi("face.style", "Style (pick several)", "Glasses", "Shades", "Monocle", "Mask", "Beard"), color("face.color", 8));
+		add("back", 0, "Back Items", "Things on your back", false, p,
+			multi("back.style", "Style (pick several)", "Backpack", "Katana", "Jetpack", "Quiver"), color("back.color", 3));
+		add("tail", 0, "Tail", "A wagging tail", false, p,
+			multi("tail.style", "Style (pick several)", "Fox", "Devil", "Cat"), color("tail.color", 9));
+		add("halo", 0, "Halo", "Spinning halo", false, p,
+			multi("halo.style", "Style (pick several)", "Ring", "Double", "Spikes"), color("halo.color", 1));
+		add("pet", 0, "Pets", "Little friends next to you", false, p,
+			multi("pet.style", "Pets (pick several)", "Cat", "Slime", "Bee", "Ghost", "Dog", "Drone"));
+		add("aura", 0, "Aura", "3D shapes around you", false, p,
+			multi("aura.style", "Style (pick several)", "Orbit", "Rings", "Crystals", "Rising"), color("aura.color", 0));
+		add("cape", 0, "Cape", "Tayx cape", false, p, color("cape.color", 0));
+		add("trail", 0, "Particle Trail", "Particles behind you (F5)", false, Preview.NONE,
+			multi("trail.style", "Particles (pick several)", "Hearts", "Flames", "Notes", "Sparkles", "Snow", "Cherry", "Souls"));
+
+		add("headwear", 0, "Headwear", "Even more things for your head", false, p,
+			multi("headwear.style", "Style (pick several)", "Cowboy", "Chef", "Propeller", "Antennae", "Flowers", "Mohawk"),
+			color("headwear.color", 9));
+		add("scarf", 0, "Scarf", "A scarf blowing in the wind", false, p, color("scarf.color", 3));
+		add("chest", 0, "Chest Items", "Ties, chains and medals", false, p,
+			multi("chest.style", "Style (pick several)", "Tie", "Bow Tie", "Chain", "Medal", "Belt"), color("chest.color", 3));
+		add("shoulders", 0, "Shoulders", "Shoulder gear", false, p,
+			multi("shoulders.style", "Style (pick several)", "Pads", "Spikes", "Lanterns"), color("shoulders.color", 1));
+		add("swords", 0, "Floating Swords", "Swords circling you", false, p,
+			one("swords.count", "Amount", 1, "2", "4", "6"), color("swords.color", 8));
+		add("ground", 0, "Ground Circle", "Magic circle at your feet", false, p,
+			multi("ground.style", "Style (pick several)", "Ring", "Star", "Pillars"), color("ground.color", 0));
+
+		add("jumpfx", 1, "Jump Effects", "Particles when you jump", false, Preview.NONE,
+			multi("jumpfx.style", "Particles (pick several)", "Cloud", "Flames", "Sparkles", "Hearts", "Souls"));
+		add("landfx", 1, "Landing Effects", "Particles when you land", false, Preview.NONE,
+			multi("landfx.style", "Particles (pick several)", "Cloud", "Flames", "Sparkles", "Hearts", "Souls"));
+		add("stepfx", 1, "Step Effects", "Particles while you walk", false, Preview.NONE,
+			multi("stepfx.style", "Particles (pick several)", "Cloud", "Flames", "Sparkles", "Hearts", "Souls"));
+
+		add("killfx", 1, "Kill Effects", "Animation when your target dies", true, Preview.KILL,
+			multi("killfx.style", "Animations (pick several)", "Explosion", "Tornado", "Soul", "Hearts", "Lightning",
+				"Firework", "Totem", "Shockwave", "Blizzard", "Bloom"));
+		add("killsound", 1, "Kill Sound", "Sound when your target dies", false, Preview.NONE,
+			multi("killsound.style", "Sounds (random pick)", "Level Up", "Dragon", "Thunder", "Totem", "Bell"));
+		add("hitsound", 1, "Hit Sounds", "Sound on every hit", true, Preview.NONE,
+			multi("hitsound.style", "Sounds (random pick)", "Orb", "Pling", "Bell", "Arrow", "Amethyst", "Anvil"),
+			one("hitsound.volume", "Volume", 2, "25%", "50%", "75%", "100%"),
+			one("hitsound.pitch", "Pitch", 1, "Low", "Normal", "High", "Very high"));
+		add("hitfx", 1, "Hit Particles", "Extra particles on hit", false, Preview.NONE,
+			multi("hitfx.style", "Particles (pick several)", "Crit", "Magic", "Hearts", "Sparks", "Snow", "Notes"),
+			one("hitfx.amount", "Amount", 1, "Few", "Normal", "Many"));
+
+		add("watermark", 2, "Watermark", "Tayx Visuals on screen", true, Preview.NONE);
+		add("fps", 2, "FPS Display", "Your frames per second", true, Preview.NONE);
+		add("coords", 2, "Coordinates", "Your XYZ position", false, Preview.NONE);
+		add("direction", 2, "Direction", "Where you are facing", false, Preview.NONE);
+		add("keys", 2, "Keystrokes", "WASD, space and clicks per second", false, Preview.NONE);
+		add("clock", 2, "Clock", "Real time", false, Preview.NONE);
+		add("day", 2, "Day Counter", "Current Minecraft day", false, Preview.NONE);
+		add("ping", 2, "Ping", "Your connection delay", false, Preview.NONE);
+		add("armor", 2, "Armor Status", "Armor and durability", false, Preview.NONE);
+		add("held", 2, "Held Item", "Item in your hand", false, Preview.NONE);
+		add("speed", 2, "Speed", "Blocks per second", false, Preview.NONE);
+		add("session", 2, "Session Time", "How long you are playing", false, Preview.NONE);
+		add("memory", 2, "Memory", "RAM used by the game", false, Preview.NONE);
+		add("combo", 2, "Combo Counter", "Hits in a row", false, Preview.NONE);
+		add("kills", 2, "Kill Counter", "Kills this session", false, Preview.NONE);
+
+		add("compass", 2, "Compass Bar", "Compass at the top of the screen", false, Preview.NONE);
+		add("angle", 2, "Yaw", "Your view angle", false, Preview.NONE);
+		add("health", 2, "Health", "Health as a number", false, Preview.NONE);
+		add("food", 2, "Food", "Hunger as a number", false, Preview.NONE);
+		add("xp", 2, "XP Level", "Your experience level", false, Preview.NONE);
+		add("air", 2, "Air", "Air left under water", false, Preview.NONE);
+		add("arrows", 2, "Arrow Counter", "Arrows in your inventory", false, Preview.NONE);
+		add("totems", 2, "Totem Counter", "Totems in your inventory", false, Preview.NONE);
+		add("gapples", 2, "Apple Counter", "Golden apples in your inventory", false, Preview.NONE);
+		add("pearls", 2, "Pearl Counter", "Ender pearls in your inventory", false, Preview.NONE);
+		add("slots", 2, "Free Slots", "Empty inventory slots", false, Preview.NONE);
+		add("nether", 2, "Portal Coords", "XZ divided and times 8", false, Preview.NONE);
+		add("date", 2, "Date", "Today's date", false, Preview.NONE);
+
+		add("vignette", 3, "Vignette", "Darker or colored screen edges", false, Preview.NONE,
+			color("vignette.color", 2), one("vignette.strength", "Strength", 1, "Soft", "Normal", "Strong"));
+		add("cinema", 3, "Cinematic Bars", "Black bars like in a movie", false, Preview.NONE,
+			one("cinema.size", "Size", 1, "Thin", "Normal", "Wide"));
+		add("tint", 3, "Color Filter", "Tints the screen", false, Preview.NONE,
+			color("tint.color", 0), one("tint.strength", "Strength", 0, "Soft", "Normal", "Strong"));
+		add("lowhp", 3, "Low Health Warning", "Red pulse below 3 hearts", false, Preview.NONE);
+		add("durability", 3, "Durability Warning", "Warns before a tool breaks", false, Preview.NONE);
+
+		add("crosshair", 3, "Crosshair", "Extra crosshair on top", false, Preview.NONE,
+			multi("crosshair.style", "Shape (pick several)", "Dot", "Cross", "Circle", "Square"), color("crosshair.color", 6),
+			one("crosshair.size", "Size", 1, "Small", "Normal", "Big"));
+		add("zoom", 3, "Zoom", "Hold the zoom key", true, Preview.NONE,
+			one("zoom.strength", "Strength", 1, "2x", "3x", "5x", "8x"));
+		add("hudstyle", 3, "HUD Style", "Look of the HUD boxes", true, Preview.NONE,
+			one("hud.back", "Background", 0, "Dark", "Accent", "None"));
+		add("menufx", 3, "Menu Animations", "Effects in the menus", true, Preview.NONE,
+			new Group("menufx.style", "Animations (pick several)",
+				new String[]{"Particles", "Waves", "Shooting Stars", "Matrix Rain", "3D Cubes", "Glow Border", "Click Ripples"},
+				true, 1 | 2 | 4 | 16 | 32 | 64));
+		add("menu", 3, "Main Menu", "Tayx title screen", true, Preview.NONE);
+	}
+}

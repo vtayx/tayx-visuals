@@ -54,9 +54,9 @@ public class TayxTitleScreen extends Screen {
 	}
 
 	private void createSwirl() {
-		int theme = Config.get().theme;
+		int theme = Theme.selected();
 		if (swirlTheme == theme) return;
-		int tint = Theme.get().color();
+		int tint = Theme.ALL[theme].color();
 		int size = 256;
 		NativeImage image = new NativeImage(size, size, true);
 		for (int y = 0; y < size; y++) {
@@ -85,13 +85,7 @@ public class TayxTitleScreen extends Screen {
 		g.getMatrices().rotate(angle);
 		g.drawTexture(RenderPipelines.GUI_TEXTURED, SWIRL, -size / 2, -size / 2, 0f, 0f, size, size, 256, 256, 256, 256);
 		g.getMatrices().popMatrix();
-		long time = System.currentTimeMillis();
-		for (int i = 0; i < 28; i++) {
-			int x = (int) (((i * 137L) % 997) / 997f * width + Math.sin(time / 900.0 + i) * 10);
-			int y = height - (int) ((time / (30 + i % 5 * 12) + i * 71L) % (height + 10));
-			int s = 1 + i % 3;
-			g.fill(x, y, x + s, y + s, Draw.accent(70));
-		}
+		Fx.background(g, width, height);
 	}
 
 	@Override
@@ -109,8 +103,9 @@ public class TayxTitleScreen extends Screen {
 		g.getMatrices().scale(scale, scale);
 		Draw.round(g, -1, -1, 162, 202, Draw.accent(0x90));
 		Draw.round(g, 0, 0, 160, 200, Theme.get().bg());
-		Draw.scaled(g, "TAYX VISUALS", 12, 12, 1.3f, Draw.accent(), true);
-		Draw.text(g, "v1.1 - Fabric 1.21.11", 12, 28, 0xFFAAAAB8);
+		Fx.wave(g, "TAYX VISUALS", 12, 12, 1.3f);
+		Fx.border(g, 0, 0, 160, 200);
+		Draw.text(g, "v1.4 - Fabric 1.21.11", 12, 28, 0xFFAAAAB8);
 		for (int i = 0; i < BUTTONS.length; i++) {
 			float in = Math.max(0, Math.min(1, age * 3f - 0.4f - i * 0.25f));
 			hoverAnim[i] = Draw.approach(hoverAnim[i], Draw.in(mx, my, 10, 44 + i * 30, 140, 26) ? 1 : 0, dt, 14);
@@ -124,6 +119,7 @@ public class TayxTitleScreen extends Screen {
 		g.getMatrices().popMatrix();
 
 		super.render(g, mouseX, mouseY, delta);
+		Fx.ripples(g);
 
 		String welcome = "Welcome, " + client.getSession().getUsername();
 		int wx = Math.min(width - textRenderer.getWidth(welcome) - 14, width / 2 + 95 - textRenderer.getWidth(welcome) / 2);
@@ -136,6 +132,7 @@ public class TayxTitleScreen extends Screen {
 	@Override
 	public boolean mouseClicked(Click click, boolean doubled) {
 		double mx = (click.x() - panelX) / scale, my = (click.y() - panelY) / scale;
+		Fx.click(click.x(), click.y());
 		if (click.button() == 0) {
 			for (int i = 0; i < BUTTONS.length; i++) {
 				if (Draw.in(mx, my, 10, 44 + i * 30, 140, 26)) {

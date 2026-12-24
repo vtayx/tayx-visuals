@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class CapeMixin {
 	@Inject(method = "getSkin", at = @At("RETURN"), cancellable = true)
 	private void tayx$cape(CallbackInfoReturnable<SkinTextures> cir) {
-		if (!Config.get().cape || (Object) this != MinecraftClient.getInstance().player) return;
+		if (!Config.on("cape") || (Object) this != MinecraftClient.getInstance().player) return;
 		SkinTextures s = cir.getReturnValue();
 		cir.setReturnValue(new SkinTextures(s.body(), Cosmetics.cape(), s.elytra(), s.model(), s.secure()));
 	}

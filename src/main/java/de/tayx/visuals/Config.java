@@ -17,38 +17,36 @@ public class Config {
 	public int menuKey = 344;  // Right Shift
 	public int zoomKey = 67;   // C
 	public int theme = 0;
-
-	public boolean hitSound = true;
-	public int sound = 0;
-	public int volume = 75;
-	public int pitch = 1;
-
-	public boolean cape = false;
-	public int capeColor = 0;
-	public boolean halo = false;
-	public boolean wings = false;
-	public int wingColor = 0;
-	public boolean glasses = false;
-	public int glassesColor = 2;
-	public boolean backpack = false;
-	public int backpackColor = 3;
-	public boolean pet = false;
-	public int petType = 0;
-	public boolean hearts = false;
-	public boolean flames = false;
-
-	public boolean fps = true;
-	public boolean coords = false;
-	public boolean keystrokes = false;
-	public boolean zoom = true;
-
-	/** Kategorie-ID -> Pack-Dateiname */
+	/** Modul-ID -> an/aus */
+	public Map<String, Boolean> enabled = new HashMap<>();
+	/** Einstellung -> Index (Einzelauswahl) oder Bitmaske (Mehrfachauswahl) */
+	public Map<String, Integer> values = new HashMap<>();
+	/** Pack-Mixer: Kategorie -> Pack */
 	public Map<String, String> mix = new HashMap<>();
 
 	public static Config get() {
 		if (instance == null) instance = read(file("tayxvisuals"));
 		if (instance == null) instance = new Config();
 		return instance;
+	}
+
+	public static boolean on(String id) {
+		if (id.equals("menu")) return get().titleScreen;
+		Boolean value = get().enabled.get(id);
+		if (value != null) return value;
+		Modules.Module module = Modules.byId(id);
+		return module != null && module.def();
+	}
+
+	public static void toggle(String id) {
+		if (id.equals("menu")) get().titleScreen = !get().titleScreen;
+		else get().enabled.put(id, !on(id));
+		save();
+	}
+
+	public static int value(String key, int def) {
+		Integer value = get().values.get(key);
+		return value == null ? def : value;
 	}
 
 	private static Path file(String name) {
@@ -59,7 +57,10 @@ public class Config {
 		try {
 			if (!Files.exists(path)) return null;
 			Config c = GSON.fromJson(Files.readString(path), Config.class);
-			if (c != null && c.mix == null) c.mix = new HashMap<>();
+			if (c == null) return null;
+			if (c.enabled == null) c.enabled = new HashMap<>();
+			if (c.values == null) c.values = new HashMap<>();
+			if (c.mix == null) c.mix = new HashMap<>();
 			return c;
 		} catch (Exception e) {
 			return null;
@@ -71,7 +72,7 @@ public class Config {
 			Files.createDirectories(path.getParent());
 			Files.writeString(path, GSON.toJson(this));
 		} catch (Exception e) {
-			System.err.println("[Tayx Visuals] Config nicht gespeichert: " + e);
+			System.err.println("[Tayx Visuals] Could not save config: " + e);
 		}
 	}
 

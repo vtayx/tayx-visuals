@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "tayxvisuals",
-  "version": "1.1.0",
+  "version": "1.4.0",
   "name": "Tayx Visuals",
   "description": "Hit sounds, cosmetics, pack mixer and HUD essentials.",
   "environment": "client",

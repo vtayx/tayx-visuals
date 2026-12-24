@@ -1,6 +1,6 @@
 package de.tayx.visuals.mixin;
 
-import de.tayx.visuals.HitSounds;
+import de.tayx.visuals.Combat;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPlayerInteractionManager.class)
 public class AttackMixin {
 	@Inject(method = "attackEntity", at = @At("HEAD"))
-	private void tayx$hitSound(PlayerEntity player, Entity target, CallbackInfo ci) {
-		if (target instanceof LivingEntity) HitSounds.play(false);
+	private void tayx$attack(PlayerEntity player, Entity target, CallbackInfo ci) {
+		if (target instanceof LivingEntity living) Combat.attack(living);
 	}
 }

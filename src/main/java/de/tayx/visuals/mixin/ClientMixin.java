@@ -1,5 +1,6 @@
 package de.tayx.visuals.mixin;
 
+import de.tayx.visuals.Combat;
 import de.tayx.visuals.Config;
 import de.tayx.visuals.Cosmetics;
 import de.tayx.visuals.gui.TayxTitleScreen;
@@ -19,5 +20,6 @@ public class ClientMixin {
 			client.setScreen(new TayxTitleScreen());
 		}
 		Cosmetics.tick(client);
+		Combat.tick(client);
 	}
 }
