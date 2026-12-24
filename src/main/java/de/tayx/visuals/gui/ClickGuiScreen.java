@@ -2,7 +2,7 @@ package de.tayx.visuals.gui;
 
 import de.tayx.visuals.Config;
 import de.tayx.visuals.HitSounds;
-import de.tayx.visuals.KillEffects;
+import de.tayx.visuals.model.Effects;
 import de.tayx.visuals.Modules;
 import de.tayx.visuals.PackMixer;
 import de.tayx.visuals.Theme;
@@ -173,7 +173,8 @@ public class ClickGuiScreen extends Screen {
 		Draw.round(g, 8, H - 40, 90, 32, Theme.get().panel());
 		if (skin != null) PlayerSkinDrawer.draw(g, skin.get(), 13, H - 35, 22);
 		Draw.scaled(g, Draw.trim(client.getSession().getUsername(), 62), 40, H - 33, 0.85f, 0xFFFFFFFF, true);
-		Draw.scaled(g, "Tayx Visuals 1.4", 40, H - 21, 0.65f, 0xFF8A8A94, false);
+		boolean owner = client.getSession().getUsername().equalsIgnoreCase(Modules.OWNER);
+		Draw.scaled(g, owner ? "OWNER" : "Version 1.6", 40, H - 21, 0.65f, owner ? 0xFFFFD84A : 0xFF8A8A94, owner);
 	}
 
 	private void title(DrawContext g, String grey, String white, String sub) {
@@ -273,7 +274,7 @@ public class ClickGuiScreen extends Screen {
 			boolean hover = Draw.in(mx, my, chip.x(), y, chip.w(), chip.h());
 			if (group.color()) {
 				if (selected) Draw.round(g, chip.x() - 1, y - 1, 16, 16, 0xFFFFFFFF);
-				Draw.round(g, chip.x(), y, 14, 14, Modules.COLORS[chip.index()]);
+				Draw.round(g, chip.x(), y, 14, 14, chip.index() == Modules.RAINBOW ? Modules.hue(age() / 80f) : Modules.COLORS[chip.index()]);
 			} else {
 				Draw.round(g, chip.x(), y, chip.w(), chip.h(),
 					selected ? Draw.accent(0x90) : hover ? Theme.get().hover() : Theme.get().panel());
@@ -293,23 +294,27 @@ public class ClickGuiScreen extends Screen {
 		if (!dragging) yaw += dt * 0.7f;
 		boolean kill = detail.preview() == Modules.Preview.KILL;
 		float age = age();
-		Preview3D view = new Preview3D(366, kill ? 196 : 178, kill ? 2.2f : 3.6f, 8, yaw);
+		Preview3D view = new Preview3D(366, kill ? 205 : 178, kill ? 1.45f : 3.6f, 8, yaw);
 		SkinTextures textures = skin == null ? null : skin.get();
 
 		if (kill) {
-			// Schleife: Gegner steht, faellt um, Animation laeuft
-			int tick = (int) (age % (KillEffects.DURATION + 14)) - 10;
+			// Schleife: alle gewaehlten Animationen nacheinander
+			Modules.Group style = Modules.group("killfx.style");
+			java.util.List<Integer> chosen = new java.util.ArrayList<>();
+			for (int n = 0; n < style.options().length; n++) if (style.selected(n)) chosen.add(n);
+			float length = Effects.DURATION + 10;
 			Mesh effect = new Mesh();
-			if (tick >= 0) {
-				// die letzten Bilder mitzeichnen, damit es wie Partikel aussieht
-				for (int old = Math.max(0, tick - 4); old <= tick; old++) {
-					float size = 1.9f - (tick - old) * 0.3f;
-					KillEffects.emit(old, (x, y, z, kind) -> effect.cube((float) x * 16, 24 - (float) y * 16,
-						(float) z * 16, size, KillEffects.COLORS[kind]));
-				}
+			effect.translate(0, 24, 0);
+			float time = age % length - 6;
+			String name = "Pick an animation";
+			if (!chosen.isEmpty()) {
+				int now = chosen.get((int) (age / length) % chosen.size());
+				name = Effects.NAMES[now];
+				if (time >= 0 && time < Effects.DURATION) Effects.build(now, time / Effects.DURATION, 7, effect);
 			}
-			if (textures != null && tick < 3) view.player(textures.body().texturePath(), false);
+			if (textures != null && time < 4) view.player(textures.body().texturePath(), false);
 			view.add(effect);
+			g.drawCenteredTextWithShadow(textRenderer, name, 366, 72, Draw.accent());
 		} else {
 			if (textures != null) view.player(textures.body().texturePath(), false);
 			Mesh head = new Mesh(), body = new Mesh(), root = new Mesh();
@@ -328,7 +333,9 @@ public class ClickGuiScreen extends Screen {
 			view.add(body);
 			view.add(root);
 		}
+		g.enableScissor(285, 67, 447, 281);
 		view.draw(g);
+		g.disableScissor();
 		Draw.scaled(g, kill ? "Live preview - drag to rotate" : "3D preview - drag to rotate", 290, 272, 0.7f, 0xFF8A8A94, false);
 	}
 

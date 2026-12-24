@@ -20,8 +20,10 @@ public class Cosmetics {
 		if (CAPES[i] == null) {
 			NativeImage image = new NativeImage(64, 32, true);
 			for (int y = 0; y < 32; y++) {
-				int shaded = Mesh.shade(Modules.COLORS[i], 1f - y / 45f);
-				for (int x = 0; x < 64; x++) image.setColorArgb(x, y, shaded);
+				for (int x = 0; x < 64; x++) {
+					int base = i == Modules.RAINBOW ? Modules.hue((x + y) / 40f) : Modules.COLORS[i];
+					image.setColorArgb(x, y, Mesh.shade(base, 1f - y / 45f));
+				}
 			}
 			// "TV" auf Vorder- und Rueckseite
 			String[] logo = {"###.#.#", ".#..#.#", ".#..#.#", ".#..#.#", ".#...#."};
@@ -46,7 +48,10 @@ public class Cosmetics {
 	/** Sprung-, Lande- und Lauf-Partikel */
 	private static void movement(MinecraftClient client, ClientPlayerEntity p) {
 		boolean ground = p.isOnGround();
-		if (!ground && wasOnGround && client.options.jumpKey.isPressed()) burst(client, p, "jumpfx", 10);
+		if (!ground && wasOnGround && client.options.jumpKey.isPressed()) {
+			burst(client, p, "jumpfx", 10);
+			if (Config.on("jumpcircle")) WorldFx.jump(p.getX(), p.getY(), p.getZ());
+		}
 		if (ground && !wasOnGround) burst(client, p, "landfx", 14);
 		boolean walking = client.options.forwardKey.isPressed() || client.options.backKey.isPressed()
 			|| client.options.leftKey.isPressed() || client.options.rightKey.isPressed();

@@ -8,9 +8,20 @@ public class Modules {
 	public static final String[] CATEGORIES = {"Cosmetics", "Effects", "HUD", "Visual", "Pack Mixer"};
 	public static final int MIXER = 4;
 
-	public static final String[] COLOR_NAMES = {"Purple", "Gold", "Black", "Red", "White", "Blue", "Green", "Pink", "Cyan", "Orange"};
+	public static final String[] COLOR_NAMES = {"Purple", "Gold", "Black", "Red", "White", "Blue", "Green", "Pink", "Cyan", "Orange", "Rainbow"};
 	public static final int[] COLORS = {0xFF9B4DFF, 0xFFE8B923, 0xFF2A2A30, 0xFFE0394B, 0xFFF0F0F5,
-		0xFF3B82F6, 0xFF3DDC6B, 0xFFFF7EC1, 0xFF35D6E8, 0xFFFF8A2B};
+		0xFF3B82F6, 0xFF3DDC6B, 0xFFFF7EC1, 0xFF35D6E8, 0xFFFF8A2B, 0xFFFF4FD8};
+	public static final int RAINBOW = 10;
+	public static final String OWNER = "7clanqueue";
+
+	public static int hue(float h) {
+		h = (h % 1 + 1) % 1 * 6;
+		float x = 1 - Math.abs(h % 2 - 1);
+		float r = h < 1 || h >= 5 ? 1 : h < 2 || h >= 4 ? x : 0;
+		float g = h >= 1 && h < 3 ? 1 : h < 1 ? x : h < 4 ? x : 0;
+		float b = h >= 3 && h < 5 ? 1 : h >= 2 && h < 3 ? x : h >= 5 ? x : 0;
+		return 0xFF000000 | (int) (r * 255) << 16 | (int) (g * 255) << 8 | (int) (b * 255);
+	}
 
 	public enum Preview { NONE, PLAYER, KILL }
 
@@ -35,7 +46,7 @@ public class Modules {
 		}
 
 		public int argb() {
-			return COLORS[index()];
+			return index() == RAINBOW ? hue(System.currentTimeMillis() % 4000 / 4000f) : COLORS[index()];
 		}
 	}
 
@@ -74,7 +85,7 @@ public class Modules {
 	static {
 		Preview p = Preview.PLAYER;
 		add("wings", 0, "Wings", "Flapping 3D wings", false, p,
-			multi("wings.style", "Style (pick several)", "Angel", "Demon", "Butterfly", "Crystal", "Fairy"), color("wings.color", 4),
+			multi("wings.style", "Style (pick several)", "Angel", "Demon", "Butterfly", "Crystal", "Fairy", "Phoenix", "Mecha", "Neon Blades"), color("wings.color", 4),
 			one("wings.speed", "Flap speed", 1, "Slow", "Normal", "Fast"), one("wings.size", "Size", 1, "Small", "Normal", "Big"));
 		add("hat", 0, "Hats", "3D hats and ears", false, p,
 			multi("hat.style", "Style (pick several)", "Top Hat", "Crown", "Santa", "Cat Ears", "Bunny Ears", "Horns", "Witch", "Headphones"),
@@ -88,9 +99,10 @@ public class Modules {
 		add("halo", 0, "Halo", "Spinning halo", false, p,
 			multi("halo.style", "Style (pick several)", "Ring", "Double", "Spikes"), color("halo.color", 1));
 		add("pet", 0, "Pets", "Little friends next to you", false, p,
-			multi("pet.style", "Pets (pick several)", "Cat", "Slime", "Bee", "Ghost", "Dog", "Drone"));
+			multi("pet.style", "Pets (pick several)", "Cat", "Slime", "Bee", "Ghost", "Dog", "Drone", "Mini Dragon"));
 		add("aura", 0, "Aura", "3D shapes around you", false, p,
-			multi("aura.style", "Style (pick several)", "Orbit", "Rings", "Crystals", "Rising"), color("aura.color", 0));
+			multi("aura.style", "Style (pick several)", "Orbit", "Rings", "Crystals", "Rising", "Lightning", "Galaxy"), color("aura.color", 0));
+		add("chinahat", 0, "Cone Hat", "See-through glowing hat", false, p, color("chinahat.color", 10));
 		add("cape", 0, "Cape", "Tayx cape", false, p, color("cape.color", 0));
 		add("trail", 0, "Particle Trail", "Particles behind you (F5)", false, Preview.NONE,
 			multi("trail.style", "Particles (pick several)", "Hearts", "Flames", "Notes", "Sparkles", "Snow", "Cherry", "Souls"));
@@ -116,8 +128,13 @@ public class Modules {
 			multi("stepfx.style", "Particles (pick several)", "Cloud", "Flames", "Sparkles", "Hearts", "Souls"));
 
 		add("killfx", 1, "Kill Effects", "Animation when your target dies", true, Preview.KILL,
-			multi("killfx.style", "Animations (pick several)", "Explosion", "Tornado", "Soul", "Hearts", "Lightning",
-				"Firework", "Totem", "Shockwave", "Blizzard", "Bloom"));
+			multi("killfx.style", "Animations (pick several)", de.tayx.visuals.model.Effects.NAMES),
+			one("killfx.mode", "When several are picked", 0, "Random", "Up to 3 at once"),
+			one("killfx.size", "Size", 1, "Small", "Normal", "Big"), one("killfx.speed", "Speed", 1, "Slow", "Normal", "Fast"));
+		add("impact", 1, "Hit Impact", "3D slashes and sparks on your hits", false, Preview.NONE,
+			one("impact.style", "Style", 0, "Slashes", "Cross", "Sparks"), color("impact.color", 8));
+		add("jumpcircle", 1, "Jump Circles", "Glowing 3D circle when you jump", false, Preview.NONE, color("jumpcircle.color", 10));
+		add("ribbon", 1, "Ribbon Trail", "Glowing ribbon behind you (F5)", false, Preview.NONE, color("ribbon.color", 10));
 		add("killsound", 1, "Kill Sound", "Sound when your target dies", false, Preview.NONE,
 			multi("killsound.style", "Sounds (random pick)", "Level Up", "Dragon", "Thunder", "Totem", "Bell"));
 		add("hitsound", 1, "Hit Sounds", "Sound on every hit", true, Preview.NONE,

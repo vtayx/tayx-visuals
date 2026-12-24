@@ -28,6 +28,14 @@ public class Mesh {
 		for (int r = 0; r < 3; r++) m[r * 4 + 3] += m[r * 4] * x + m[r * 4 + 1] * y + m[r * 4 + 2] * z;
 	}
 
+	public void scale(float x, float y, float z) {
+		for (int r = 0; r < 3; r++) {
+			m[r * 4] *= x;
+			m[r * 4 + 1] *= y;
+			m[r * 4 + 2] *= z;
+		}
+	}
+
 	/** dreht zwei Spalten: (0,1)=Z, (2,0)=Y, (1,2)=X */
 	private void rotate(int a, int b, float angle) {
 		float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);

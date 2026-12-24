@@ -5,16 +5,13 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.particle.SimpleParticleType;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 
 /** Nur Optik und Zaehler: reagiert auf deine eigenen Treffer, macht nichts automatisch. */
 public class Combat {
 	private static final Map<LivingEntity, Long> TARGETS = new HashMap<>();
-	private static final List<double[]> ACTIVE = new ArrayList<>(); // x, y, z, tick
 	public static int combo, kills;
 	private static long lastHit;
 
@@ -26,6 +23,7 @@ public class Combat {
 		lastHit = now;
 		TARGETS.put(target, now);
 		HitSounds.hit();
+		if (Config.on("impact")) WorldFx.hit(target.getX(), target.getY() + target.getHeight() * 0.6, target.getZ());
 
 		if (!Config.on("hitfx")) return;
 		SimpleParticleType[] types = {ParticleTypes.CRIT, ParticleTypes.ENCHANTED_HIT, ParticleTypes.HEART,
@@ -50,7 +48,6 @@ public class Combat {
 	public static void tick(MinecraftClient client) {
 		if (client.world == null) {
 			TARGETS.clear();
-			ACTIVE.clear();
 			return;
 		}
 		if (client.isPaused()) return;
@@ -62,24 +59,11 @@ public class Combat {
 			if (target.isDead()) {
 				kills++;
 				HitSounds.kill();
-				if (Config.on("killfx")) ACTIVE.add(new double[]{target.getX(), target.getY(), target.getZ(), 0});
+				if (Config.on("killfx")) WorldFx.kill(target.getX(), target.getY(), target.getZ());
 				it.remove();
 			} else if (now - entry.getValue() > 6000) {
 				it.remove();
 			}
-		}
-
-		SimpleParticleType[] types = {ParticleTypes.FLAME, ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.END_ROD,
-			ParticleTypes.HEART, ParticleTypes.TOTEM_OF_UNDYING, ParticleTypes.ELECTRIC_SPARK, ParticleTypes.CLOUD,
-			ParticleTypes.SNOWFLAKE, ParticleTypes.CHERRY_LEAVES, ParticleTypes.FIREWORK};
-		Iterator<double[]> effects = ACTIVE.iterator();
-		while (effects.hasNext()) {
-			double[] e = effects.next();
-			int tick = (int) e[3];
-			KillEffects.emit(tick, (x, y, z, kind) ->
-				client.world.addParticleClient(types[kind], e[0] + x, e[1] + y, e[2] + z, 0, 0, 0));
-			e[3]++;
-			if (e[3] >= KillEffects.DURATION) effects.remove();
 		}
 	}
 }

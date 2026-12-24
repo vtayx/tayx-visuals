@@ -13,11 +13,15 @@ public class Models {
 		if (show.test("wings")) wings(body, age);
 		if (show.test("hat")) hats(head);
 		if (show.test("face")) face(head);
+		if (show.test("chinahat")) coneHat(head, age);
 		if (show.test("back")) back(body, age);
 		if (show.test("tail")) tail(body, age);
 		if (show.test("halo")) halo(head, age, show.test("hat") && (sel("hat.style", 0) || sel("hat.style", 6)));
 		if (show.test("pet")) pets(root, age);
-		if (show.test("aura")) aura(root, age);
+		if (show.test("aura")) {
+			aura(root, age);
+			energy(root, age);
+		}
 		if (show.test("headwear")) headwear(head, age);
 		if (show.test("scarf")) scarf(body, age);
 		if (show.test("chest")) chest(body);
@@ -42,7 +46,7 @@ public class Models {
 		int color = color("wings.color");
 		float speed = new float[]{0.08f, 0.15f, 0.3f}[Modules.group("wings.speed").index()];
 		float size = new float[]{0.95f, 1.3f, 1.7f}[Modules.group("wings.size").index()];
-		for (int style = 0; style < 5; style++) {
+		for (int style = 0; style < 8; style++) {
 			if (!sel("wings.style", style)) continue;
 			for (int side = -1; side <= 1; side += 2) {
 				m.push();
@@ -89,7 +93,7 @@ public class Models {
 				m.glow(s * len, -0.35f, 0, s * (len + 1.5f), 0.35f, 0.7f, WHITE);
 				m.pop();
 			}
-		} else { // Fee
+		} else if (style == 4) { // Fee
 			for (int i = 0; i < 2; i++) {
 				m.push();
 				m.rotateZ(s * (i == 0 ? -0.55f : 0.55f));
@@ -98,7 +102,53 @@ public class Models {
 				m.glow(s * 2 * k, -1.8f * k, 0.1f, s * (len - 1), 1.8f * k, 0.3f, Mesh.shade(color, 1.3f));
 				m.pop();
 			}
+		} else if (style == 5) { // Phoenix: Flammenfedern
+			float age = (System.currentTimeMillis() % 100000) / 50f;
+			for (int i = 0; i < 9; i++) {
+				float x = s * i * 1.7f * k, top = (-i * 1.5f + Math.max(0, i - 5) * 2.2f) * k;
+				float len = (7 + (i < 6 ? i : 10 - i) * 1.4f + sin(age * 0.4f + i) * 1.2f) * k;
+				m.glow(x, top, 0, x + s * 1.7f * k, top + 2 * k, 1, 0xFFFFE45C);
+				m.glow(x + s * 0.2f, top + 2 * k, 0.2f, x + s * 1.5f * k, top + len * 0.6f, 0.75f, 0xFFFF8A1F);
+				m.glow(x + s * 0.45f, top + len * 0.6f, 0.3f, x + s * 1.2f * k, top + len, 0.65f, Effects.alpha(0xD8321F, 0.85f));
+				float spark = (age * 0.03f + i * 0.37f) % 1f;
+				m.cube(x, top + len + spark * 7, 0.5f, (1 - spark) * 1.2f, Effects.alpha(0xFFB02E, 1 - spark));
+			}
+		} else if (style == 6) { // Mecha
+			m.box(s * 0.2f, -2, 0, s * 4 * k, 2, 1.8f, 0xFF3A404C);
+			m.glow(s * 1.2f, -0.8f, 1.8f, s * 2.8f, 0.8f, 2.1f, color);
+			for (int i = 0; i < 4; i++) {
+				m.push();
+				m.translate(s * 3.5f * k, 0, 0.2f + i * 0.2f);
+				m.rotateZ(s * (-0.75f + i * 0.45f));
+				float len = (14 - i * 2) * k;
+				m.box(0, -1.1f, 0, s * len, 1.1f, 0.8f, 0xFF8C919C);
+				m.box(s * len * 0.15f, 1.1f, 0.1f, s * len * 0.85f, 2.3f, 0.7f, 0xFF3A404C);
+				m.glow(s * len * 0.2f, -0.25f, -0.1f, s * (len + 1.2f), 0.25f, 0.9f, color);
+				m.pop();
+			}
+		} else { // Neon-Klingen, schwebend
+			float age = (System.currentTimeMillis() % 100000) / 50f;
+			for (int i = 0; i < 6; i++) {
+				m.push();
+				m.translate(s * (3.5f + i * 0.5f) * k, (i - 2.5f) * 1.4f * k + sin(age * 0.15f + i) * 0.7f, 0.5f);
+				m.rotateZ(s * (-1f + i * 0.34f));
+				float len = (13 - Math.abs(i - 2) * 1.6f) * k;
+				m.glow(s * 1.5f, -0.3f, 0, s * len, 0.3f, 0.5f, 0xFFFFFFFF);
+				m.glow(s * 1, -0.9f, -0.15f, s * (len + 0.8f), 0.9f, 0.65f, Effects.alpha(color, 0.5f));
+				m.pop();
+			}
 		}
+	}
+
+	private static void coneHat(Mesh m, float age) {
+		int c = color("chinahat.color");
+		m.push();
+		m.translate(0, -8.6f, 0);
+		for (int i = 0; i < 6; i++) Effects.ring(m, 7.5f - i * 1.3f, -i * 0.55f, 0.5f, 1.3f, 28, Effects.alpha(c, 0.55f));
+		m.rotateY(age * 0.05f);
+		Effects.ring(m, 8.6f, 0, 0.45f, 0.5f, 28, c);
+		m.cube(0, -3.6f, 0, 1.4f, 0xFFFFFFFF);
+		m.pop();
 	}
 
 	private static void hats(Mesh m) {
@@ -293,9 +343,9 @@ public class Models {
 	}
 
 	private static void pets(Mesh m, float age) {
-		float[][] spots = {{11, -4, 1}, {-11, -4, 1}, {13, 6, 4}, {-13, 6, 4}, {11, 17, -1}, {-11, -12, 3}};
+		float[][] spots = {{11, -4, 1}, {-11, -4, 1}, {13, 6, 4}, {-13, 6, 4}, {11, 17, -1}, {-11, -12, 3}, {0, -17, 9}};
 		int slot = 0;
-		for (int type = 0; type < 6; type++) {
+		for (int type = 0; type < 7; type++) {
 			if (!sel("pet.style", type)) continue;
 			float[] at = spots[slot++];
 			m.push();
@@ -311,7 +361,31 @@ public class Models {
 		m.box(0.8f, -1.2f, z - 0.2f, 2, 0.3f, z, color);
 	}
 
+	private static void miniDragon(Mesh m, float age) {
+		int body = 0xFF7B2FBF, light = 0xFFC07BFF;
+		m.box(-2.5f, -1.5f, -2.5f, 2.5f, 3, 3, body);
+		m.box(-2.3f, -5, -4.5f, 2.3f, -1.5f, -1, body);
+		m.box(-1.5f, -3.4f, -6, 1.5f, -1.8f, -4.5f, light);
+		for (int s = -1; s <= 1; s += 2) {
+			m.glow(s * 0.8f, -4.2f, -4.7f, s * 1.8f, -3.4f, -4.5f, 0xFFFFF27A);
+			m.box(s * 1.2f, -6.8f, -2, s * 2, -5, -1.2f, 0xFFF2E6C8);
+			m.push();
+			m.translate(s * 2.5f, -0.5f, 0.5f);
+			m.rotateZ(s * sin(age * 0.5f) * 0.7f);
+			for (int i = 0; i < 4; i++) m.box(s * i * 1.6f, -1 - i * 0.6f, 0, s * (i + 1) * 1.6f, 3 - i * 0.7f, 0.5f, light);
+			m.pop();
+		}
+		for (int i = 0; i < 4; i++) {
+			float wag = sin(age * 0.25f - i * 0.8f) * i * 0.6f, size = 1.4f - i * 0.25f;
+			m.box(wag - size, 1.5f - size, 3 + i * 1.8f, wag + size, 1.5f + size, 5 + i * 1.8f, body);
+		}
+	}
+
 	private static void pet(Mesh m, int type, float age) {
+		if (type == 6) {
+			miniDragon(m, age);
+			return;
+		}
 		int body = new int[]{0xFFE8943A, 0xFF6FD35B, 0xFFFFD23F, 0xFFE9F1FF, 0xFFC99A66, 0xFF4B5563}[type];
 		m.box(-3, -3, -3, 3, 3, 3, body);
 		eyes(m, type == 5 ? 0xFF35E0FF : BLACK, -3);
@@ -389,6 +463,31 @@ public class Models {
 				float t = (age * 0.015f + i * 0.0714f) % 1f;
 				double a = i * 2.4;
 				m.cube((float) Math.cos(a) * (8 + i % 3 * 2), 24 - t * 34, (float) Math.sin(a) * (8 + i % 3 * 2), 1.6f * (1 - t) + 0.2f, c);
+			}
+		}
+	}
+
+	private static void energy(Mesh m, float age) {
+		int c = color("aura.color");
+		if (sel("aura.style", 4)) { // Blitze
+			java.util.Random r = new java.util.Random((long) (age / 2));
+			for (int bolt = 0; bolt < 4; bolt++) {
+				float a = r.nextFloat() * 6.283f, x = (float) Math.cos(a) * 10, z = (float) Math.sin(a) * 10, y = r.nextFloat() * 22 - 6;
+				for (int i = 0; i < 4; i++) {
+					float nx = x + r.nextFloat() * 5 - 2.5f, ny = y + 3, nz = z + r.nextFloat() * 5 - 2.5f;
+					Effects.line(m, x, y, z, nx, ny, nz, 0.3f, 0xFFFFFFFF);
+					Effects.line(m, x, y, z, nx, ny, nz, 0.8f, Effects.alpha(c, 0.5f));
+					x = nx;
+					y = ny;
+					z = nz;
+				}
+			}
+		}
+		if (sel("aura.style", 5)) { // Galaxie
+			for (int i = 0; i < 48; i++) {
+				float t = i / 48f, a = t * 14 + age * 0.05f + (i % 2) * 3.14f, rad = 8 + t * 12;
+				m.cube((float) Math.cos(a) * rad, 10 + sin(a + i) * 1.5f + (float) Math.cos(a) * 5, (float) Math.sin(a) * rad,
+					i % 7 == 0 ? 1.6f : 0.8f, Effects.alpha(i % 3 == 0 ? 0xFFFFFF : c, 1 - t * 0.6f));
 			}
 		}
 	}

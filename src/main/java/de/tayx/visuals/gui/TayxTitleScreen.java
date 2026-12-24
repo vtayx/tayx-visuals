@@ -1,6 +1,7 @@
 package de.tayx.visuals.gui;
 
 import de.tayx.visuals.Config;
+import de.tayx.visuals.Modules;
 import de.tayx.visuals.Theme;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.Click;
@@ -105,7 +106,7 @@ public class TayxTitleScreen extends Screen {
 		Draw.round(g, 0, 0, 160, 200, Theme.get().bg());
 		Fx.wave(g, "TAYX VISUALS", 12, 12, 1.3f);
 		Fx.border(g, 0, 0, 160, 200);
-		Draw.text(g, "v1.4 - Fabric 1.21.11", 12, 28, 0xFFAAAAB8);
+		Draw.text(g, "v1.6 - Fabric 1.21.11", 12, 28, 0xFFAAAAB8);
 		for (int i = 0; i < BUTTONS.length; i++) {
 			float in = Math.max(0, Math.min(1, age * 3f - 0.4f - i * 0.25f));
 			hoverAnim[i] = Draw.approach(hoverAnim[i], Draw.in(mx, my, 10, 44 + i * 30, 140, 26) ? 1 : 0, dt, 14);
@@ -121,7 +122,8 @@ public class TayxTitleScreen extends Screen {
 		super.render(g, mouseX, mouseY, delta);
 		Fx.ripples(g);
 
-		String welcome = "Welcome, " + client.getSession().getUsername();
+		String name = client.getSession().getUsername();
+		String welcome = (name.equalsIgnoreCase(Modules.OWNER) ? "[OWNER] " : "Welcome, ") + name;
 		int wx = Math.min(width - textRenderer.getWidth(welcome) - 14, width / 2 + 95 - textRenderer.getWidth(welcome) / 2);
 		int wy = (height + Math.min(150, height - 80)) / 2;
 		Draw.round(g, wx - 6, wy - 4, textRenderer.getWidth(welcome) + 12, 16, Theme.get().bg());
