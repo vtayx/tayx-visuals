@@ -16,7 +16,7 @@ public class Config {
 	public boolean titleScreen = true;
 	public int menuKey = 344;  // Right Shift
 	public int zoomKey = 67;   // C
-	public int accent = 0;
+	public int theme = 0;
 
 	public boolean hitSound = true;
 	public int sound = 0;
@@ -26,6 +26,14 @@ public class Config {
 	public boolean cape = false;
 	public int capeColor = 0;
 	public boolean halo = false;
+	public boolean wings = false;
+	public int wingColor = 0;
+	public boolean glasses = false;
+	public int glassesColor = 2;
+	public boolean backpack = false;
+	public int backpackColor = 3;
+	public boolean pet = false;
+	public int petType = 0;
 	public boolean hearts = false;
 	public boolean flames = false;
 

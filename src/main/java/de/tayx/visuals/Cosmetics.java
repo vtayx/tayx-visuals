@@ -9,10 +9,19 @@ import net.minecraft.util.AssetInfo;
 import net.minecraft.util.Identifier;
 
 public class Cosmetics {
-	public static final String[] CAPE_NAMES = {"Lila", "Gold", "Schwarz", "Rot"};
-	private static final int[] CAPE_COLORS = {0xFF9B4DFF, 0xFFE8B923, 0xFF26262B, 0xFFE0394B};
+	public static final String[] CAPE_NAMES = {"Purple", "Gold", "Black", "Red", "White", "Blue"};
+	private static final int[] CAPE_COLORS = {0xFF9B4DFF, 0xFFE8B923, 0xFF26262B, 0xFFE0394B, 0xFFF0F0F5, 0xFF3B82F6};
 	private static final AssetInfo.TextureAssetInfo[] CAPES = new AssetInfo.TextureAssetInfo[CAPE_COLORS.length];
 	private static int age;
+	public static final String[] PET_NAMES = {"Cat", "Slime", "Bee"};
+
+	public static String colorName(int i) {
+		return CAPE_NAMES[Math.floorMod(i, CAPE_NAMES.length)];
+	}
+
+	public static int color(int i) {
+		return CAPE_COLORS[Math.floorMod(i, CAPE_COLORS.length)];
+	}
 
 	public static AssetInfo.TextureAssetInfo cape() {
 		int i = Math.floorMod(Config.get().capeColor, CAPE_COLORS.length);
@@ -51,13 +60,6 @@ public class Cosmetics {
 		Config c = Config.get();
 		age++;
 		boolean thirdPerson = !client.options.getPerspective().isFirstPerson();
-		if (c.halo && thirdPerson && age % 3 == 0) {
-			for (int i = 0; i < 3; i++) {
-				double a = age * 0.2 + i * Math.PI * 2 / 3;
-				client.world.addParticleClient(ParticleTypes.END_ROD,
-					p.getX() + Math.cos(a) * 0.45, p.getY() + 2.3, p.getZ() + Math.sin(a) * 0.45, 0, 0, 0);
-			}
-		}
 		if (c.hearts && thirdPerson && age % 10 == 0) {
 			client.world.addParticleClient(ParticleTypes.HEART, p.getX(), p.getY() + 0.2, p.getZ(), 0, 0, 0);
 		}

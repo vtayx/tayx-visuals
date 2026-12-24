@@ -1,6 +1,7 @@
 package de.tayx.visuals.gui;
 
 import de.tayx.visuals.Config;
+import de.tayx.visuals.Theme;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
@@ -18,13 +19,16 @@ import net.minecraft.util.Identifier;
 /** Hauptmenue: Panel links, eigener Skin rechts, Strudel im Hintergrund. */
 public class TayxTitleScreen extends Screen {
 	private static final Identifier SWIRL = Identifier.of("tayxvisuals", "swirl");
-	private static boolean swirlReady;
+	private static int swirlTheme = -1;
+	private final float[] hoverAnim = new float[5];
+	private long openedAt;
+	private long lastFrame = System.nanoTime();
 	private static final String[][] BUTTONS = {
-		{"Singleplayer", "Lokale Welten"},
+		{"Singleplayer", "Local worlds"},
 		{"Multiplayer", "Server"},
-		{"Tayx ClickGUI", "Module & Packs"},
-		{"Options", "Video, Sound & Steuerung"},
-		{"Quit Game", "Minecraft beenden"}
+		{"Tayx ClickGUI", "Modules & packs"},
+		{"Options", "Video, sound & controls"},
+		{"Quit Game", "Exit Minecraft"}
 	};
 	private float scale = 1;
 	private int panelX, panelY;
@@ -36,6 +40,7 @@ public class TayxTitleScreen extends Screen {
 	@Override
 	protected void init() {
 		createSwirl();
+		if (openedAt == 0) openedAt = System.currentTimeMillis();
 		scale = Math.min(1f, (height - 16) / 210f);
 		panelX = Math.max(8, width / 2 - 170);
 		panelY = (int) ((height - 200 * scale) / 2);
@@ -49,7 +54,9 @@ public class TayxTitleScreen extends Screen {
 	}
 
 	private void createSwirl() {
-		if (swirlReady) return;
+		int theme = Config.get().theme;
+		if (swirlTheme == theme) return;
+		int tint = Theme.get().color();
 		int size = 256;
 		NativeImage image = new NativeImage(size, size, true);
 		for (int y = 0; y < size; y++) {
@@ -59,12 +66,13 @@ public class TayxTitleScreen extends Screen {
 				double wave = 0.5 + 0.5 * Math.sin(Math.atan2(dy, dx) * 2 + r * 0.075);
 				double core = Math.min(1, r / 45.0);
 				double v = wave * core * 0.85 + 0.08;
-				int red = (int) (18 + 110 * v), green = (int) (8 + 45 * v), blue = (int) (32 + 165 * v);
+				int red = (int) (8 + ((tint >> 16) & 255) * v * 0.75), green = (int) (6 + ((tint >> 8) & 255) * v * 0.75),
+					blue = (int) (12 + (tint & 255) * v * 0.75);
 				image.setColorArgb(x, y, 0xFF000000 | red << 16 | green << 8 | blue);
 			}
 		}
 		client.getTextureManager().registerTexture(SWIRL, new NativeImageBackedTexture(() -> "tayx swirl", image));
-		swirlReady = true;
+		swirlTheme = theme;
 	}
 
 	@Override
@@ -77,25 +85,41 @@ public class TayxTitleScreen extends Screen {
 		g.getMatrices().rotate(angle);
 		g.drawTexture(RenderPipelines.GUI_TEXTURED, SWIRL, -size / 2, -size / 2, 0f, 0f, size, size, 256, 256, 256, 256);
 		g.getMatrices().popMatrix();
+		long time = System.currentTimeMillis();
+		for (int i = 0; i < 28; i++) {
+			int x = (int) (((i * 137L) % 997) / 997f * width + Math.sin(time / 900.0 + i) * 10);
+			int y = height - (int) ((time / (30 + i % 5 * 12) + i * 71L) % (height + 10));
+			int s = 1 + i % 3;
+			g.fill(x, y, x + s, y + s, Draw.accent(70));
+		}
 	}
 
 	@Override
 	public void render(DrawContext g, int mouseX, int mouseY, float delta) {
+		createSwirl();
 		double mx = (mouseX - panelX) / scale, my = (mouseY - panelY) / scale;
+		long now = System.nanoTime();
+		float dt = Math.min(0.05f, (now - lastFrame) / 1_000_000_000f);
+		lastFrame = now;
+		float age = (System.currentTimeMillis() - openedAt) / 1000f;
+		float panelIn = Math.min(1, age * 2.2f);
+		float panelSlide = (1 - panelIn) * (1 - panelIn) * (1 - panelIn) * -220;
 		g.getMatrices().pushMatrix();
-		g.getMatrices().translate((float) panelX, (float) panelY);
+		g.getMatrices().translate(panelX + panelSlide, (float) panelY);
 		g.getMatrices().scale(scale, scale);
-		Draw.round(g, -1, -1, 162, 202, 0x90C98BFF);
-		Draw.round(g, 0, 0, 160, 200, 0xE01D1030);
-		Draw.scaled(g, "TAYX VISUALS", 12, 12, 1.3f, 0xFFFF9FD6, true);
-		Draw.text(g, "v1.0 - Fabric 1.21.11", 12, 28, 0xFFAA99C0);
+		Draw.round(g, -1, -1, 162, 202, Draw.accent(0x90));
+		Draw.round(g, 0, 0, 160, 200, Theme.get().bg());
+		Draw.scaled(g, "TAYX VISUALS", 12, 12, 1.3f, Draw.accent(), true);
+		Draw.text(g, "v1.1 - Fabric 1.21.11", 12, 28, 0xFFAAAAB8);
 		for (int i = 0; i < BUTTONS.length; i++) {
+			float in = Math.max(0, Math.min(1, age * 3f - 0.4f - i * 0.25f));
+			hoverAnim[i] = Draw.approach(hoverAnim[i], Draw.in(mx, my, 10, 44 + i * 30, 140, 26) ? 1 : 0, dt, 14);
 			int y = 44 + i * 30;
-			boolean hover = Draw.in(mx, my, 10, y, 140, 26);
-			Draw.round(g, 10, y, 140, 26, hover ? 0xFF4A2A6E : 0xFF2E1B48);
-			g.fill(13, y + 4, 15, y + 22, 0xFFE05FA8);
-			Draw.text(g, BUTTONS[i][0], 20, y + 4, 0xFFFFFFFF);
-			Draw.scaled(g, BUTTONS[i][1], 20, y + 16, 0.75f, 0xFFAA99C0, false);
+			int x = 10 + Math.round(hoverAnim[i] * 5) - Math.round((1 - in) * (1 - in) * 190);
+			Draw.round(g, x, y, 140, 26, Draw.mix(Theme.get().panel(), Theme.get().hover(), hoverAnim[i]));
+			g.fill(x + 3, y + 4, x + 5 + Math.round(hoverAnim[i] * 2), y + 22, Draw.accent());
+			Draw.text(g, BUTTONS[i][0], x + 12, y + 4, 0xFFFFFFFF);
+			Draw.scaled(g, BUTTONS[i][1], x + 12, y + 16, 0.75f, 0xFFAAAAB8, false);
 		}
 		g.getMatrices().popMatrix();
 
@@ -104,7 +128,7 @@ public class TayxTitleScreen extends Screen {
 		String welcome = "Welcome, " + client.getSession().getUsername();
 		int wx = Math.min(width - textRenderer.getWidth(welcome) - 14, width / 2 + 95 - textRenderer.getWidth(welcome) / 2);
 		int wy = (height + Math.min(150, height - 80)) / 2;
-		Draw.round(g, wx - 6, wy - 4, textRenderer.getWidth(welcome) + 12, 16, 0xD01D1030);
+		Draw.round(g, wx - 6, wy - 4, textRenderer.getWidth(welcome) + 12, 16, Theme.get().bg());
 		Draw.text(g, welcome, wx, wy, 0xFFFFFFFF);
 		g.drawCenteredTextWithShadow(textRenderer, "Right Shift -> ClickGUI", width / 2, height - 12, 0xFFAA99C0);
 	}
