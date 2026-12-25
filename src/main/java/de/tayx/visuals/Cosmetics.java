@@ -25,6 +25,20 @@ public class Cosmetics {
 					image.setColorArgb(x, y, Mesh.shade(base, 1f - y / 45f));
 				}
 			}
+			// heller Rand und Raute hinter dem Logo auf beiden Seiten
+			for (int face : new int[]{1, 12}) {
+				for (int y = 0; y < 16; y++) {
+					for (int x = 0; x < 10; x++) {
+						int base = i == Modules.RAINBOW ? Modules.hue((x + y) / 24f) : Modules.COLORS[i];
+						float fade = 1.1f - y / 22f;
+						boolean border = x == 0 || x == 9 || y == 0 || y == 15;
+						float diamond = Math.abs(x - 4.5f) + Math.abs(y - 8) * 0.8f;
+						if (border) fade *= 1.6f;
+						else if (diamond < 5.5f) fade *= 0.55f;
+						image.setColorArgb(face + x, 1 + y, Mesh.shade(base, fade));
+					}
+				}
+			}
 			// "TV" auf Vorder- und Rueckseite
 			String[] logo = {"###.#.#", ".#..#.#", ".#..#.#", ".#..#.#", ".#...#."};
 			int ink = i == 4 ? 0xFF202028 : 0xFFFFFFFF;

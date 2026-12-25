@@ -23,6 +23,8 @@ public class Config {
 	public Map<String, Integer> values = new HashMap<>();
 	/** Pack-Mixer: Kategorie -> Pack */
 	public Map<String, String> mix = new HashMap<>();
+	/** FPS Boost: alte Grafikeinstellungen zum Zuruecksetzen */
+	public Map<String, String> backup = new HashMap<>();
 
 	public static Config get() {
 		if (instance == null) instance = read(file("tayxvisuals"));
@@ -61,6 +63,7 @@ public class Config {
 			if (c.enabled == null) c.enabled = new HashMap<>();
 			if (c.values == null) c.values = new HashMap<>();
 			if (c.mix == null) c.mix = new HashMap<>();
+			if (c.backup == null) c.backup = new HashMap<>();
 			return c;
 		} catch (Exception e) {
 			return null;
@@ -87,6 +90,7 @@ public class Config {
 	public static boolean loadSlot(int slot) {
 		Config c = read(file("tayxvisuals-slot" + slot));
 		if (c == null) return false;
+		c.backup = get().backup; // gemerkte Originalwerte behalten
 		instance = c;
 		save();
 		return true;

@@ -8,8 +8,11 @@ import java.util.List;
  * Dasselbe Mesh wird in der Welt und in der 3D-Vorschau gezeichnet.
  */
 public class Mesh {
-	/** corners: 8 Ecken * xyz, Index = x(1) + y(2) + z(4) */
-	public record Cube(float[] corners, int color, boolean glow) {}
+	/**
+	 * Wuerfel (corners: 8 Ecken * xyz, Index = x(1) + y(2) + z(4)) oder, wenn quad,
+	 * eine freie Flaeche (4 Ecken reihum, Farbe schon schattiert).
+	 */
+	public record Cube(float[] corners, int color, boolean glow, boolean quad) {}
 
 	public final List<Cube> cubes = new ArrayList<>();
 	private final List<float[]> stack = new ArrayList<>();
@@ -82,7 +85,24 @@ public class Mesh {
 			float x = (i & 1) == 0 ? ax : bx, y = (i & 2) == 0 ? ay : by, z = (i & 4) == 0 ? az : bz;
 			for (int r = 0; r < 3; r++) c[i * 3 + r] = m[r * 4] * x + m[r * 4 + 1] * y + m[r * 4 + 2] * z + m[r * 4 + 3];
 		}
-		cubes.add(new Cube(c, color, glow));
+		cubes.add(new Cube(c, color, glow, false));
+	}
+
+	/** freie Flaeche aus 4 Punkten {x,y,z}; fuer ein Dreieck den letzten Punkt wiederholen */
+	public void quad(float[] a, float[] b, float[] c, float[] d, int color, boolean glow) {
+		float[][] in = {a, b, c, d};
+		float[] out = new float[12];
+		for (int i = 0; i < 4; i++) {
+			for (int r = 0; r < 3; r++) out[i * 3 + r] = m[r * 4] * in[i][0] + m[r * 4 + 1] * in[i][1] + m[r * 4 + 2] * in[i][2] + m[r * 4 + 3];
+		}
+		// Licht aus der Flaechennormale (Diagonalen, damit auch Dreiecke gehen)
+		float ux = out[6] - out[0], uy = out[7] - out[1], uz = out[8] - out[2];
+		float vx = out[9] - out[3], vy = out[10] - out[4], vz = out[11] - out[5];
+		float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+		float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+		if (len < 1e-5f) return;
+		float light = Math.abs(nx * 0.36f - ny * 0.72f - nz * 0.6f) / len;
+		cubes.add(new Cube(out, shade(color, glow ? 0.92f + 0.14f * light : 0.62f + 0.52f * light), glow, true));
 	}
 
 	public static int shade(int argb, float f) {

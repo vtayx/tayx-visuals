@@ -38,8 +38,39 @@ public class Preview3D {
 		return new float[]{cx + rx * scale, cy + (y * cosP - rz * sinP) * scale, rz * cosP + y * sinP};
 	}
 
+	/** dreht das Mesh so ins Bild, dass es mittig in maxW x maxH passt */
+	public static Preview3D fit(Mesh mesh, int x, int y, float maxW, float maxH, float yaw) {
+		Preview3D probe = new Preview3D(0, 0, 1, 0, yaw);
+		float left = 1e9f, right = -1e9f, top = 1e9f, bottom = -1e9f;
+		for (Mesh.Cube cube : mesh.cubes) {
+			for (int i = 0; i < (cube.quad() ? 4 : 8); i++) {
+				float[] p = probe.project(cube.corners(), i);
+				left = Math.min(left, p[0]);
+				right = Math.max(right, p[0]);
+				top = Math.min(top, p[1]);
+				bottom = Math.max(bottom, p[1]);
+			}
+		}
+		float scale = right <= left ? 1 : Math.min(4f, Math.min(maxW / (right - left), maxH / Math.max(0.1f, bottom - top)));
+		Preview3D view = new Preview3D(x - (left + right) / 2 * scale, y - (top + bottom) / 2 * scale, scale, 0, yaw);
+		view.add(mesh);
+		return view;
+	}
+
 	public void add(Mesh mesh) {
 		for (Mesh.Cube cube : mesh.cubes) {
+			if (cube.quad()) {
+				float[] p = new float[8];
+				float depth = 0;
+				for (int i = 0; i < 4; i++) {
+					float[] q = project(cube.corners(), i);
+					p[i * 2] = q[0];
+					p[i * 2 + 1] = q[1];
+					depth += q[2] / 4;
+				}
+				faces.add(new Face(p, depth, cube.color(), null, 0, 0, 0, 0, 0, 0));
+				continue;
+			}
 			for (int f = 0; f < 6; f++) {
 				int color = Mesh.shade(cube.color(), cube.glow() ? Math.max(0.9f, Mesh.LIGHT[f]) : Mesh.LIGHT[f]);
 				face(cube.corners(), f, color, null, 0, 0, 16, 16, 16, 16);
@@ -67,16 +98,24 @@ public class Preview3D {
 		part(skin, 0, 12, -2, 4, 12, 4, 16, 48);
 	}
 
+	/** in 4er-Stuecke zerlegt, damit Hinten/Vorne mit den Cosmetics richtig sortiert wird */
 	private void part(Identifier skin, float x, float y, float z, int w, int h, int d, int u, int v) {
-		Mesh mesh = new Mesh();
-		mesh.box(x, y, z, x + w, y + h, z + d, 0xFFFFFFFF);
-		float[] c = mesh.cubes.get(0).corners();
-		face(c, 0, 0, skin, u + d, v + d, w, h, 64, 64);
-		face(c, 1, 0x40000000, skin, u + d + w + d, v + d, w, h, 64, 64);
-		face(c, 2, 0x30000000, skin, u, v + d, d, h, 64, 64);
-		face(c, 3, 0x30000000, skin, u + d + w, v + d, d, h, 64, 64);
-		face(c, 4, 0, skin, u + d, v, w, d, 64, 64);
-		face(c, 5, 0x50000000, skin, u + d + w, v, w, d, 64, 64);
+		for (int i = 0; i < w; i += 4) {
+			for (int j = 0; j < h; j += 4) {
+				for (int k = 0; k < d; k += 4) {
+					int sw = Math.min(4, w - i), sh = Math.min(4, h - j), sd = Math.min(4, d - k);
+					Mesh mesh = new Mesh();
+					mesh.box(x + i, y + j, z + k, x + i + sw, y + j + sh, z + k + sd, 0xFFFFFFFF);
+					float[] c = mesh.cubes.get(0).corners();
+					if (k == 0) face(c, 0, 0, skin, u + d + i, v + d + j, sw, sh, 64, 64);
+					if (k + sd == d) face(c, 1, 0x40000000, skin, u + d + w + d + w - i - sw, v + d + j, sw, sh, 64, 64);
+					if (i == 0) face(c, 2, 0x30000000, skin, u + d - k - sd, v + d + j, sd, sh, 64, 64);
+					if (i + sw == w) face(c, 3, 0x30000000, skin, u + d + w + k, v + d + j, sd, sh, 64, 64);
+					if (j == 0) face(c, 4, 0, skin, u + d + i, v + d - k - sd, sw, sd, 64, 64);
+					if (j + sh == h) face(c, 5, 0x50000000, skin, u + d + w + i, v + k, sw, sd, 64, 64);
+				}
+			}
+		}
 	}
 
 	/** Block mit Textur auf allen Seiten */
@@ -101,10 +140,37 @@ public class Preview3D {
 		face(mesh.cubes.get(0).corners(), 1, 0, texture, 0, 0, frame, frame, tw, th);
 	}
 
+	/** freies Viereck zeilenweise fuellen (in halben Pixeln fuer glattere Kanten) */
+	private static void polygon(DrawContext g, float[] p, int color) {
+		float min = Float.MAX_VALUE, max = -Float.MAX_VALUE;
+		for (int i = 1; i < 8; i += 2) {
+			min = Math.min(min, p[i] * 2);
+			max = Math.max(max, p[i] * 2);
+		}
+		g.getMatrices().pushMatrix();
+		g.getMatrices().mul(new Matrix3x2f(0.5f, 0, 0, 0.5f, 0, 0));
+		for (int y = (int) Math.floor(min); y < Math.ceil(max); y++) {
+			float left = Float.MAX_VALUE, right = -Float.MAX_VALUE, mid = y + 0.5f;
+			for (int i = 0; i < 4; i++) {
+				float x1 = p[i * 2] * 2, y1 = p[i * 2 + 1] * 2, x2 = p[(i + 1) % 4 * 2] * 2, y2 = p[(i + 1) % 4 * 2 + 1] * 2;
+				if ((y1 <= mid) == (y2 <= mid)) continue;
+				float x = x1 + (mid - y1) / (y2 - y1) * (x2 - x1);
+				left = Math.min(left, x);
+				right = Math.max(right, x);
+			}
+			if (left <= right) g.fill(Math.round(left), y, Math.max(Math.round(left) + 1, Math.round(right)), y + 1, color);
+		}
+		g.getMatrices().popMatrix();
+	}
+
 	public void draw(DrawContext g) {
 		faces.sort(Comparator.comparingDouble((Face f) -> f.depth).reversed());
 		for (Face f : faces) {
 			float[] p = f.p();
+			if (p.length == 8) {
+				polygon(g, p, f.color());
+				continue;
+			}
 			g.getMatrices().pushMatrix();
 			g.getMatrices().mul(new Matrix3x2f(
 				(p[2] - p[0]) / f.w(), (p[3] - p[1]) / f.w(),

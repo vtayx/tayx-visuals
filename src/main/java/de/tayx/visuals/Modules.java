@@ -5,7 +5,7 @@ import java.util.List;
 
 /** Liste aller Module und ihrer Einstellungen. */
 public class Modules {
-	public static final String[] CATEGORIES = {"Cosmetics", "Effects", "HUD", "Visual", "Pack Mixer"};
+	public static final String[] CATEGORIES = {"Cosmetics", "Effects", "HUD", "Visual", "Pack Mixer", "Utility"};
 	public static final int MIXER = 4;
 
 	public static final String[] COLOR_NAMES = {"Purple", "Gold", "Black", "Red", "White", "Blue", "Green", "Pink", "Cyan", "Orange", "Rainbow"};
@@ -13,6 +13,18 @@ public class Modules {
 		0xFF3B82F6, 0xFF3DDC6B, 0xFFFF7EC1, 0xFF35D6E8, 0xFFFF8A2B, 0xFFFF4FD8};
 	public static final int RAINBOW = 10;
 	public static final String OWNER = "7clanqueue";
+	private static final String[] DEVS = {"tp5qy", "tpadelete"};
+
+	/** "OWNER", "DEV" oder null */
+	public static String role(String name) {
+		if (name.equalsIgnoreCase(OWNER)) return "OWNER";
+		for (String dev : DEVS) if (name.equalsIgnoreCase(dev)) return "DEV";
+		return null;
+	}
+
+	public static int roleColor(String role) {
+		return "OWNER".equals(role) ? 0xFFFFD84A : 0xFF49E0E8;
+	}
 
 	public static int hue(float h) {
 		h = (h % 1 + 1) % 1 * 6;
@@ -145,6 +157,12 @@ public class Modules {
 			multi("hitfx.style", "Particles (pick several)", "Crit", "Magic", "Hearts", "Sparks", "Snow", "Notes"),
 			one("hitfx.amount", "Amount", 1, "Few", "Normal", "Many"));
 
+		add("fpsboost", 5, "FPS Boost", "Lowers costly graphics settings", false, Preview.NONE,
+			new Group("fpsboost.what", "What to lower (pick several)", new String[]{"No Clouds", "Few Particles",
+				"No Shadows", "Close Entities", "Flat Lighting", "Fast Leaves", "No Blending", "Less Rain", "No Vignette"}, true, 511),
+			one("fpsboost.distance", "Render distance", 0, "Keep", "8 Chunks", "6 Chunks", "4 Chunks"));
+		add("serverpacks", 5, "Block Server Packs", "Keeps your textures; rejoin the server", false, Preview.NONE,
+			one("serverpacks.answer", "Tell the server", 0, "Pack loaded", "Declined"));
 		add("watermark", 2, "Watermark", "Tayx Visuals on screen", true, Preview.NONE);
 		add("fps", 2, "FPS Display", "Your frames per second", true, Preview.NONE);
 		add("coords", 2, "Coordinates", "Your XYZ position", false, Preview.NONE);

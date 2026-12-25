@@ -37,6 +37,7 @@ public class ClickGuiScreen extends Screen {
 
 	private final Screen parent;
 	private final Map<String, Float> anim = new HashMap<>();
+	private final Map<String, Preview3D> thumbnails = new HashMap<>();
 	private Modules.Module detail;
 	private Supplier<SkinTextures> skin;
 	private String search = "";
@@ -173,8 +174,13 @@ public class ClickGuiScreen extends Screen {
 		Draw.round(g, 8, H - 40, 90, 32, Theme.get().panel());
 		if (skin != null) PlayerSkinDrawer.draw(g, skin.get(), 13, H - 35, 22);
 		Draw.scaled(g, Draw.trim(client.getSession().getUsername(), 62), 40, H - 33, 0.85f, 0xFFFFFFFF, true);
-		boolean owner = client.getSession().getUsername().equalsIgnoreCase(Modules.OWNER);
-		Draw.scaled(g, owner ? "OWNER" : "Version 1.6", 40, H - 21, 0.65f, owner ? 0xFFFFD84A : 0xFF8A8A94, owner);
+		String role = Modules.role(client.getSession().getUsername());
+		if (role == null) {
+			Draw.scaled(g, "Version 1.8", 40, H - 21, 0.65f, 0xFF8A8A94, false);
+		} else {
+			Draw.round(g, 40, H - 23, role.length() * 5 + 8, 11, Modules.roleColor(role));
+			Draw.scaled(g, role, 44, H - 21, 0.7f, 0xFF15151A, false);
+		}
 	}
 
 	private void title(DrawContext g, String grey, String white, String sub) {
@@ -223,78 +229,139 @@ public class ClickGuiScreen extends Screen {
 		}
 	}
 
+	/** Stil-Auswahl mit 3D-Bildchen? */
+	private boolean thumbnails(Modules.Group group) {
+		return detail.preview() != Modules.Preview.NONE && (group.key().endsWith(".style") || group.key().equals("swords.count"));
+	}
+
 	/** Positionen aller Auswahlknoepfe, zum Zeichnen und Klicken */
 	private List<Chip> chips() {
 		boolean preview = detail.preview() != Modules.Preview.NONE;
-		int right = preview ? 278 : 446;
+		int left = preview ? 268 : 112, right = 448;
 		List<Chip> chips = new ArrayList<>();
 		int y = 72;
 		for (Modules.Group group : detail.groups()) {
-			chips.add(new Chip(group, -1, 112, y, right - 112, 9));
-			y += 10;
-			int w = group.color() ? 14 : 54, h = 14, x = 112;
+			chips.add(new Chip(group, -1, left, y, right - left, 9));
+			y += 11;
+			int w, h, gap;
+			if (group.color()) {
+				w = h = 14;
+				gap = 2;
+			} else if (thumbnails(group)) {
+				w = 58;
+				h = 52;
+				gap = 3;
+			} else {
+				w = preview ? 58 : 82;
+				h = preview ? 16 : 28;
+				gap = preview ? 3 : 2;
+			}
+			int x = left;
 			for (int i = 0; i < group.options().length; i++) {
 				if (x + w > right) {
-					x = 112;
-					y += h + 2;
+					x = left;
+					y += h + gap;
 				}
 				chips.add(new Chip(group, i, x, y, w, h));
-				x += w + (group.color() ? 2 : 1);
+				x += w + gap;
 			}
-			y += h + 5;
+			y += h + 7;
 		}
 		return chips;
 	}
 
 	private int detailScroll(List<Chip> chips) {
-		int bottom = chips.isEmpty() ? 0 : chips.get(chips.size() - 1).y() + chips.get(chips.size() - 1).h();
+		int bottom = 0;
+		for (Chip chip : chips) bottom = Math.max(bottom, chip.y() + chip.h());
 		int max = Math.max(0, bottom - 282);
-		scroll = Math.max(0, Math.min(scroll, (max + 11) / 12));
-		return Math.min(max, scroll * 12);
+		scroll = Math.max(0, Math.min(scroll, (max + 19) / 20));
+		return Math.min(max, scroll * 20);
 	}
 
 	private void detail(DrawContext g, double mx, double my) {
-		Draw.round(g, 112, 36, 38, 18, Draw.in(mx, my, 112, 36, 38, 18) ? Theme.get().hover() : Theme.get().panel());
-		Draw.text(g, "< Back", 115, 41, 0xFFFFFFFF);
-		Draw.scaled(g, detail.name(), 158, 39, 1.5f, 0xFFFFFFFF, true);
-		toggleSwitch(g, detail.id(), 418, 39);
-		Draw.scaled(g, detail.desc(), 112, 60, 0.8f, 0xFF8A8A94, false);
+		// eigene Kopfleiste mit Verlauf
+		Draw.round(g, 112, 36, 336, 27, Theme.get().row());
+		g.fillGradient(113, 37, 447, 62, Draw.accent(0x50), 0x00000000);
+		Draw.round(g, 116, 41, 38, 17, Draw.in(mx, my, 112, 36, 46, 27) ? Theme.get().hover() : Theme.get().panel());
+		Draw.text(g, "< Back", 119, 46, 0xFFFFFFFF);
+		Draw.scaled(g, detail.name(), 162, 40, 1.25f, 0xFFFFFFFF, true);
+		Draw.scaled(g, detail.desc(), 162, 53, 0.7f, 0xFFB0B0BA, false);
+		toggleSwitch(g, detail.id(), 414, 43);
 
 		List<Chip> chips = chips();
 		int offset = detailScroll(chips);
+		g.enableScissor(110, 66, 450, 285);
 		for (Chip chip : chips) {
 			int y = chip.y() - offset;
-			if (y < 70 || y + chip.h() > 284) continue;
+			if (y > 284 || y + chip.h() < 66) continue;
 			Modules.Group group = chip.group();
 			if (chip.index() < 0) {
-				Draw.scaled(g, group.label(), chip.x(), y + 1, 0.75f, Draw.accent(), false);
+				g.fill(chip.x(), y + 3, chip.x() + 3, y + 8, Draw.accent());
+				Draw.scaled(g, group.label(), chip.x() + 7, y + 2, 0.75f, 0xFFD0D0DA, true);
 				continue;
 			}
 			boolean selected = group.selected(chip.index());
-			boolean hover = Draw.in(mx, my, chip.x(), y, chip.w(), chip.h());
+			boolean hover = my >= 66 && my < 285 && Draw.in(mx, my, chip.x(), y, chip.w(), chip.h());
 			if (group.color()) {
 				if (selected) Draw.round(g, chip.x() - 1, y - 1, 16, 16, 0xFFFFFFFF);
 				Draw.round(g, chip.x(), y, 14, 14, chip.index() == Modules.RAINBOW ? Modules.hue(age() / 80f) : Modules.COLORS[chip.index()]);
-			} else {
-				Draw.round(g, chip.x(), y, chip.w(), chip.h(),
-					selected ? Draw.accent(0x90) : hover ? Theme.get().hover() : Theme.get().panel());
-				String label = group.options()[chip.index()];
-				float s = Math.min(0.8f, (chip.w() - 4f) / textRenderer.getWidth(label));
-				Draw.scaled(g, label, chip.x() + (int) ((chip.w() - textRenderer.getWidth(label) * s) / 2), y + 4, s,
-					selected ? 0xFFFFFFFF : 0xFFAAAAB4, false);
+				continue;
 			}
+			if (selected) Draw.round(g, chip.x() - 1, y - 1, chip.w() + 2, chip.h() + 2, Draw.accent());
+			Draw.round(g, chip.x(), y, chip.w(), chip.h(), hover ? Theme.get().hover() : Theme.get().row());
+			if (selected) Draw.round(g, chip.x(), y, chip.w(), chip.h(), Draw.accent(0x38));
+			String label = group.options()[chip.index()];
+			boolean picture = thumbnails(group);
+			if (picture) thumbnail(group, chip.index(), chip.x() + chip.w() / 2, y + 22).draw(g);
+			float s = Math.min(0.72f, (chip.w() - 5f) / textRenderer.getWidth(label));
+			int ly = picture ? y + chip.h() - 9 : y + (chip.h() - 6) / 2;
+			Draw.scaled(g, label, chip.x() + (int) ((chip.w() - textRenderer.getWidth(label) * s) / 2), ly, s,
+				selected ? 0xFFFFFFFF : 0xFFB4B4BE, false);
+			// Haekchen-Punkt
+			if (selected) Draw.round(g, chip.x() + chip.w() - 8, y + 3, 5, 5, Draw.accent());
 		}
+		g.disableScissor();
 
 		if (detail.preview() != Modules.Preview.NONE) preview(g);
-		else if (detail.groups().isEmpty()) Draw.text(g, "Use the switch to turn it on or off.", 112, 80, 0xFFAAAAB4);
+	}
+
+	/** Vorschaubild wird einmal gebaut und gemerkt */
+	private Preview3D thumbnail(Modules.Group group, int index, int x, int y) {
+		String id = detail.id();
+		StringBuilder key = new StringBuilder(group.key()).append(index).append('/').append(x).append(',').append(y);
+		for (Modules.Group other : detail.groups()) if (other.color()) key.append('c').append(other.index());
+		Preview3D cached = thumbnails.get(key.toString());
+		if (cached != null) return cached;
+
+		Mesh head = new Mesh(), body = new Mesh(), root = new Mesh();
+		if (id.equals("killfx")) {
+			Effects.build(index, 0.34f, 7, root);
+		} else {
+			Models.only(group.key(), index);
+			try {
+				Models.build(id::equals, 20, head, body, root);
+			} finally {
+				Models.only(null, 0);
+			}
+		}
+		Mesh all = new Mesh();
+		all.cubes.addAll(head.cubes);
+		all.cubes.addAll(body.cubes);
+		all.cubes.addAll(root.cubes);
+		boolean behind = List.of("wings", "back", "tail").contains(id);
+		Preview3D view = Preview3D.fit(all, x, y, 48, 36, behind ? 3.4f : 0.55f);
+		if (thumbnails.size() > 300) thumbnails.clear();
+		thumbnails.put(key.toString(), view);
+		return view;
 	}
 
 	private void preview(DrawContext g) {
-		Draw.round(g, 284, 66, 164, 216, Theme.get().row());
+		Draw.round(g, 112, 68, 150, 214, Theme.get().row());
+		g.fillGradient(113, 200, 261, 281, 0x00000000, Draw.accent(0x40));
 		if (!dragging) yaw += dt * 0.7f;
 		boolean kill = detail.preview() == Modules.Preview.KILL;
 		float age = age();
-		Preview3D view = new Preview3D(366, kill ? 205 : 178, kill ? 1.45f : 3.6f, 8, yaw);
+		Preview3D view = new Preview3D(187, kill ? 210 : 180, kill ? 1.3f : detail.id().equals("wings") ? 2.5f : 3.3f, 8, yaw);
 		SkinTextures textures = skin == null ? null : skin.get();
 
 		if (kill) {
@@ -314,7 +381,7 @@ public class ClickGuiScreen extends Screen {
 			}
 			if (textures != null && time < 4) view.player(textures.body().texturePath(), false);
 			view.add(effect);
-			g.drawCenteredTextWithShadow(textRenderer, name, 366, 72, Draw.accent());
+			g.drawCenteredTextWithShadow(textRenderer, name, 187, 73, Draw.accent());
 		} else {
 			if (textures != null) view.player(textures.body().texturePath(), false);
 			Mesh head = new Mesh(), body = new Mesh(), root = new Mesh();
@@ -325,6 +392,9 @@ public class ClickGuiScreen extends Screen {
 				body.rotateX(0.15f + (float) Math.sin(age * 0.1f) * 0.06f);
 				int color = Modules.group("cape.color").argb();
 				body.box(-5, 0, 0, 5, 16, 1, color);
+				body.box(-5, 0, 1, -4.3f, 16, 1.1f, Mesh.shade(color, 1.5f));
+				body.box(4.3f, 0, 1, 5, 16, 1.1f, Mesh.shade(color, 1.5f));
+				body.box(-4.3f, 15.3f, 1, 4.3f, 16, 1.1f, Mesh.shade(color, 1.5f));
 				body.box(-2, 3, 1, 2, 4, 1.2f, 0xFFFFFFFF);
 				body.box(-0.5f, 4, 1, 0.5f, 8, 1.2f, 0xFFFFFFFF);
 				body.pop();
@@ -333,10 +403,10 @@ public class ClickGuiScreen extends Screen {
 			view.add(body);
 			view.add(root);
 		}
-		g.enableScissor(285, 67, 447, 281);
+		g.enableScissor(113, 69, 261, 281);
 		view.draw(g);
 		g.disableScissor();
-		Draw.scaled(g, kill ? "Live preview - drag to rotate" : "3D preview - drag to rotate", 290, 272, 0.7f, 0xFF8A8A94, false);
+		Draw.scaled(g, "Drag to rotate", 160, 272, 0.7f, 0xFF8A8A94, false);
 	}
 
 	private void themes(DrawContext g, double mx, double my) {
@@ -529,15 +599,15 @@ public class ClickGuiScreen extends Screen {
 	}
 
 	private void clickDetail(double mx, double my, int button) {
-		if (button == 1 || Draw.in(mx, my, 112, 36, 38, 18)) {
+		if (button == 1 || Draw.in(mx, my, 112, 36, 46, 27)) {
 			leaveDetail();
 			return;
 		}
-		if (Draw.in(mx, my, 418, 39, 26, 13)) {
+		if (Draw.in(mx, my, 414, 43, 26, 13)) {
 			Config.toggle(detail.id());
 			return;
 		}
-		if (detail.preview() != Modules.Preview.NONE && Draw.in(mx, my, 284, 66, 164, 216)) {
+		if (detail.preview() != Modules.Preview.NONE && Draw.in(mx, my, 112, 68, 150, 214)) {
 			dragging = true;
 			return;
 		}
@@ -545,7 +615,7 @@ public class ClickGuiScreen extends Screen {
 		int offset = detailScroll(chips);
 		for (Chip chip : chips) {
 			int y = chip.y() - offset;
-			if (chip.index() < 0 || y < 70 || y + chip.h() > 284) continue;
+			if (chip.index() < 0 || my < 66 || my >= 285) continue;
 			if (!Draw.in(mx, my, chip.x(), y, chip.w(), chip.h())) continue;
 			chip.group().click(chip.index());
 			// beim Aussuchen gleich einschalten und anhoeren

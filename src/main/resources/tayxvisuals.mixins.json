@@ -2,6 +2,6 @@
   "required": true,
   "package": "de.tayx.visuals.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ClientMixin", "KeyboardMixin", "AttackMixin", "HudMixin", "ZoomMixin", "CapeMixin", "AddFeatureInvoker", "PlayerRendererMixin", "WorldRendererMixin"],
+  "client": ["ClientMixin", "KeyboardMixin", "AttackMixin", "HudMixin", "ZoomMixin", "CapeMixin", "AddFeatureInvoker", "PlayerRendererMixin", "WorldRendererMixin", "ResourcePackMixin"],
   "injectors": { "defaultRequire": 1 }
 }

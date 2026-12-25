@@ -46,7 +46,7 @@ public class Effects {
 			float fade = (1 - p) / 0.2f;
 			for (int i = first; i < m.cubes.size(); i++) {
 				Mesh.Cube c = m.cubes.get(i);
-				m.cubes.set(i, new Mesh.Cube(c.corners(), alpha(c.color(), (c.color() >>> 24) / 255f * fade), c.glow()));
+				m.cubes.set(i, new Mesh.Cube(c.corners(), alpha(c.color(), (c.color() >>> 24) / 255f * fade), c.glow(), c.quad()));
 			}
 		}
 	}

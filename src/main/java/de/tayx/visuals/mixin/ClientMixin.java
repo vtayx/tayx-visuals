@@ -4,6 +4,7 @@ import de.tayx.visuals.Combat;
 import de.tayx.visuals.Config;
 import de.tayx.visuals.Cosmetics;
 import de.tayx.visuals.WorldFx;
+import de.tayx.visuals.Optimizer;
 import de.tayx.visuals.gui.TayxTitleScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.TitleScreen;
@@ -23,5 +24,6 @@ public class ClientMixin {
 		Cosmetics.tick(client);
 		Combat.tick(client);
 		WorldFx.tick(client);
+		Optimizer.tick(client);
 	}
 }

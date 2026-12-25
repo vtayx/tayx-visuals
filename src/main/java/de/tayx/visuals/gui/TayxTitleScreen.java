@@ -106,7 +106,7 @@ public class TayxTitleScreen extends Screen {
 		Draw.round(g, 0, 0, 160, 200, Theme.get().bg());
 		Fx.wave(g, "TAYX VISUALS", 12, 12, 1.3f);
 		Fx.border(g, 0, 0, 160, 200);
-		Draw.text(g, "v1.6 - Fabric 1.21.11", 12, 28, 0xFFAAAAB8);
+		Draw.text(g, "v1.8 - Fabric 1.21.11", 12, 28, 0xFFAAAAB8);
 		for (int i = 0; i < BUTTONS.length; i++) {
 			float in = Math.max(0, Math.min(1, age * 3f - 0.4f - i * 0.25f));
 			hoverAnim[i] = Draw.approach(hoverAnim[i], Draw.in(mx, my, 10, 44 + i * 30, 140, 26) ? 1 : 0, dt, 14);
@@ -123,11 +123,13 @@ public class TayxTitleScreen extends Screen {
 		Fx.ripples(g);
 
 		String name = client.getSession().getUsername();
-		String welcome = (name.equalsIgnoreCase(Modules.OWNER) ? "[OWNER] " : "Welcome, ") + name;
+		String role = Modules.role(name);
+		String welcome = "Welcome, " + name + (role == null ? "" : "  " + role);
 		int wx = Math.min(width - textRenderer.getWidth(welcome) - 14, width / 2 + 95 - textRenderer.getWidth(welcome) / 2);
 		int wy = (height + Math.min(150, height - 80)) / 2;
 		Draw.round(g, wx - 6, wy - 4, textRenderer.getWidth(welcome) + 12, 16, Theme.get().bg());
-		Draw.text(g, welcome, wx, wy, 0xFFFFFFFF);
+		Draw.text(g, "Welcome, " + name, wx, wy, 0xFFFFFFFF);
+		if (role != null) Draw.text(g, role, wx + textRenderer.getWidth("Welcome, " + name + "  "), wy, Modules.roleColor(role));
 		g.drawCenteredTextWithShadow(textRenderer, "Right Shift -> ClickGUI", width / 2, height - 12, 0xFFAA99C0);
 	}
 

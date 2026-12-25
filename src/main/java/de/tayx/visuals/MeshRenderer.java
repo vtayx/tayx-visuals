@@ -41,17 +41,23 @@ public class MeshRenderer {
 			if (((cube.color() >>> 24) == 255) != solid) continue;
 			int l = cube.glow() ? 0xF000F0 : light;
 			float[] c = cube.corners();
+			if (cube.quad()) {
+				for (int i = 0; i < 4; i++) vertex(buffer, entry, c, i, cube.color(), l);
+				continue;
+			}
 			for (int f = 0; f < 6; f++) {
 				int color = Mesh.shade(cube.color(), Mesh.LIGHT[f]);
-				for (int i : Mesh.FACES[f]) {
-					buffer.vertex(entry, c[i * 3] / 16f, c[i * 3 + 1] / 16f, c[i * 3 + 2] / 16f)
-						.color(color)
-						.texture(0.5f, 0.5f)
-						.overlay(OverlayTexture.DEFAULT_UV)
-						.light(l)
-						.normal(entry, 0, 1, 0);
-				}
+				for (int i : Mesh.FACES[f]) vertex(buffer, entry, c, i, color, l);
 			}
 		}
+	}
+
+	private static void vertex(VertexConsumer buffer, MatrixStack.Entry entry, float[] c, int i, int color, int light) {
+		buffer.vertex(entry, c[i * 3] / 16f, c[i * 3 + 1] / 16f, c[i * 3 + 2] / 16f)
+			.color(color)
+			.texture(0.5f, 0.5f)
+			.overlay(OverlayTexture.DEFAULT_UV)
+			.light(light)
+			.normal(entry, 0, 1, 0);
 	}
 }
