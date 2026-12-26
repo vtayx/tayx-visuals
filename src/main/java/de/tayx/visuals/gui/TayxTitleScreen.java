@@ -106,7 +106,7 @@ public class TayxTitleScreen extends Screen {
 		Draw.round(g, 0, 0, 160, 200, Theme.get().bg());
 		Fx.wave(g, "TAYX VISUALS", 12, 12, 1.3f);
 		Fx.border(g, 0, 0, 160, 200);
-		Draw.text(g, "v1.8 - Fabric 1.21.11", 12, 28, 0xFFAAAAB8);
+		Draw.text(g, "v1.9 - Fabric 1.21.11", 12, 28, 0xFFAAAAB8);
 		for (int i = 0; i < BUTTONS.length; i++) {
 			float in = Math.max(0, Math.min(1, age * 3f - 0.4f - i * 0.25f));
 			hoverAnim[i] = Draw.approach(hoverAnim[i], Draw.in(mx, my, 10, 44 + i * 30, 140, 26) ? 1 : 0, dt, 14);

@@ -16,7 +16,7 @@ import java.util.List;
  */
 public class Preview3D {
 	/** texture == null: einfarbig */
-	private record Face(float[] p, float depth, int color, Identifier texture, int u, int v, int w, int h, int tw, int th) {}
+	private record Face(float[] p, float[] z, float depth, int color, Identifier texture, int u, int v, int w, int h, int tw, int th) {}
 
 	private final List<Face> faces = new ArrayList<>();
 	private final float cx, cy, scale, pivot;
@@ -60,15 +60,16 @@ public class Preview3D {
 	public void add(Mesh mesh) {
 		for (Mesh.Cube cube : mesh.cubes) {
 			if (cube.quad()) {
-				float[] p = new float[8];
+				float[] p = new float[8], z = new float[4];
 				float depth = 0;
 				for (int i = 0; i < 4; i++) {
 					float[] q = project(cube.corners(), i);
 					p[i * 2] = q[0];
 					p[i * 2 + 1] = q[1];
+					z[i] = q[2];
 					depth += q[2] / 4;
 				}
-				faces.add(new Face(p, depth, cube.color(), null, 0, 0, 0, 0, 0, 0));
+				faces.add(new Face(p, z, depth, cube.color(), null, 0, 0, 0, 0, 0, 0));
 				continue;
 			}
 			for (int f = 0; f < 6; f++) {
@@ -83,8 +84,11 @@ public class Preview3D {
 		float[] a = project(corners, index[0]), b = project(corners, index[1]), d = project(corners, index[3]);
 		float cross = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
 		if (cross <= 0.05f) return; // Rueckseite
+		float[] e = project(corners, index[2]);
 		float depth = (b[2] + d[2]) / 2;
-		faces.add(new Face(new float[]{a[0], a[1], b[0], b[1], d[0], d[1]}, depth, color, texture, u, v, w, h, tw, th));
+		// Ecken reihum (a, b, gegenueber, d); Texturflaechen brauchen davon nur a, b und d
+		faces.add(new Face(new float[]{a[0], a[1], b[0], b[1], e[0], e[1], d[0], d[1]}, new float[]{a[2], b[2], e[2], d[2]},
+			depth, color, texture, u, v, w, h, tw, th));
 	}
 
 	/** Spielerfigur mit eigenem Skin (64x64) */
@@ -98,12 +102,11 @@ public class Preview3D {
 		part(skin, 0, 12, -2, 4, 12, 4, 16, 48);
 	}
 
-	/** in 4er-Stuecke zerlegt, damit Hinten/Vorne mit den Cosmetics richtig sortiert wird */
 	private void part(Identifier skin, float x, float y, float z, int w, int h, int d, int u, int v) {
-		for (int i = 0; i < w; i += 4) {
-			for (int j = 0; j < h; j += 4) {
-				for (int k = 0; k < d; k += 4) {
-					int sw = Math.min(4, w - i), sh = Math.min(4, h - j), sd = Math.min(4, d - k);
+		for (int i = 0; i < w; i += 64) {
+			for (int j = 0; j < h; j += 64) {
+				for (int k = 0; k < d; k += 64) {
+					int sw = w, sh = h, sd = d;
 					Mesh mesh = new Mesh();
 					mesh.box(x + i, y + j, z + k, x + i + sw, y + j + sh, z + k + sd, 0xFFFFFFFF);
 					float[] c = mesh.cubes.get(0).corners();
@@ -140,41 +143,31 @@ public class Preview3D {
 		face(mesh.cubes.get(0).corners(), 1, 0, texture, 0, 0, frame, frame, tw, th);
 	}
 
-	/** freies Viereck zeilenweise fuellen (in halben Pixeln fuer glattere Kanten) */
-	private static void polygon(DrawContext g, float[] p, int color) {
-		float min = Float.MAX_VALUE, max = -Float.MAX_VALUE;
-		for (int i = 1; i < 8; i += 2) {
-			min = Math.min(min, p[i] * 2);
-			max = Math.max(max, p[i] * 2);
-		}
-		g.getMatrices().pushMatrix();
-		g.getMatrices().mul(new Matrix3x2f(0.5f, 0, 0, 0.5f, 0, 0));
-		for (int y = (int) Math.floor(min); y < Math.ceil(max); y++) {
-			float left = Float.MAX_VALUE, right = -Float.MAX_VALUE, mid = y + 0.5f;
-			for (int i = 0; i < 4; i++) {
-				float x1 = p[i * 2] * 2, y1 = p[i * 2 + 1] * 2, x2 = p[(i + 1) % 4 * 2] * 2, y2 = p[(i + 1) % 4 * 2 + 1] * 2;
-				if ((y1 <= mid) == (y2 <= mid)) continue;
-				float x = x1 + (mid - y1) / (y2 - y1) * (x2 - x1);
-				left = Math.min(left, x);
-				right = Math.max(right, x);
-			}
-			if (left <= right) g.fill(Math.round(left), y, Math.max(Math.round(left) + 1, Math.round(right)), y + 1, color);
-		}
-		g.getMatrices().popMatrix();
+	private Canvas canvas;
+
+	/**
+	 * Rechnet alle farbigen Flaechen in das Bild. Texturflaechen (Spielerfigur) werden weiter
+	 * direkt gezeichnet und verdecken im Bild alles, was hinter ihnen liegt.
+	 */
+	public void bake(Canvas target) {
+		canvas = target;
+		target.clear();
+		faces.sort(Comparator.comparingDouble((Face f) -> f.depth).reversed());
+		for (Face f : faces) if (f.texture() != null) target.polygon(f.p(), f.z(), 0);
+		for (Face f : faces) if (f.texture() == null && (f.color() >>> 24) == 255) target.polygon(f.p(), f.z(), f.color());
+		for (Face f : faces) if (f.texture() == null && (f.color() >>> 24) != 255) target.polygon(f.p(), f.z(), f.color());
+		faces.removeIf(f -> f.texture() == null);
+		target.upload();
 	}
 
 	public void draw(DrawContext g) {
 		faces.sort(Comparator.comparingDouble((Face f) -> f.depth).reversed());
 		for (Face f : faces) {
 			float[] p = f.p();
-			if (p.length == 8) {
-				polygon(g, p, f.color());
-				continue;
-			}
 			g.getMatrices().pushMatrix();
 			g.getMatrices().mul(new Matrix3x2f(
 				(p[2] - p[0]) / f.w(), (p[3] - p[1]) / f.w(),
-				(p[4] - p[0]) / f.h(), (p[5] - p[1]) / f.h(),
+				(p[6] - p[0]) / f.h(), (p[7] - p[1]) / f.h(),
 				p[0], p[1]));
 			if (f.texture() == null) {
 				g.fill(0, 0, f.w(), f.h(), f.color());
@@ -185,5 +178,6 @@ public class Preview3D {
 			}
 			g.getMatrices().popMatrix();
 		}
+		if (canvas != null) canvas.draw(g);
 	}
 }

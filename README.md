@@ -7,7 +7,7 @@
 3. "Add file -> Create new file", als Namen `.github/workflows/build.yml` eintippen und den
    Inhalt der Datei build.yml aus der ZIP einfuegen, "Commit changes".
 4. Tab "Actions" oeffnen, warten bis der Lauf gruen ist, unten "tayx-visuals-jar" herunterladen.
-5. Aus dem Download die `tayx-visuals-1.8.0.jar` (nicht die mit "sources") in `.minecraft/mods`.
+5. Aus dem Download die `tayx-visuals-1.9.0.jar` (nicht die mit "sources") in `.minecraft/mods`.
 
 Du brauchst nur den Fabric Loader fuer 1.21.11. Die Fabric API ist nicht noetig.
 

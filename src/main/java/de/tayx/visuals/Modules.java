@@ -13,7 +13,7 @@ public class Modules {
 		0xFF3B82F6, 0xFF3DDC6B, 0xFFFF7EC1, 0xFF35D6E8, 0xFFFF8A2B, 0xFFFF4FD8};
 	public static final int RAINBOW = 10;
 	public static final String OWNER = "7clanqueue";
-	private static final String[] DEVS = {"tp5qy", "tpadelete"};
+	private static final String[] DEVS = {"tp5qy", "tpadelete", "Bob1xZz"};
 
 	/** "OWNER", "DEV" oder null */
 	public static String role(String name) {

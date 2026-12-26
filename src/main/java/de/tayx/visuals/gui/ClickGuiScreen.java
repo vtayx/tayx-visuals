@@ -37,7 +37,15 @@ public class ClickGuiScreen extends Screen {
 
 	private final Screen parent;
 	private final Map<String, Float> anim = new HashMap<>();
-	private final Map<String, Preview3D> thumbnails = new HashMap<>();
+	/** fertige Vorschaubilder samt Textur */
+	private record Thumb(Preview3D view, Canvas canvas) {}
+
+	private final Map<String, Thumb> thumbnails = new HashMap<>();
+	private Canvas big;
+	private Preview3D bigView;
+	private String bigName = "";
+	private long bigBuilt;
+	private int thumbBudget;
 	private Modules.Module detail;
 	private Supplier<SkinTextures> skin;
 	private String search = "";
@@ -108,6 +116,7 @@ public class ClickGuiScreen extends Screen {
 	public void render(DrawContext g, int mouseX, int mouseY, float delta) {
 		double mx = (mouseX - ox) / scale, my = (mouseY - oy) / scale;
 		PackMixer.loadBudget = 3;
+		thumbBudget = 3; // hoechstens 3 neue Vorschaubilder pro Bild
 		long now = System.nanoTime();
 		dt = Math.min(0.05f, (now - lastFrame) / 1_000_000_000f);
 		lastFrame = now;
@@ -176,7 +185,7 @@ public class ClickGuiScreen extends Screen {
 		Draw.scaled(g, Draw.trim(client.getSession().getUsername(), 62), 40, H - 33, 0.85f, 0xFFFFFFFF, true);
 		String role = Modules.role(client.getSession().getUsername());
 		if (role == null) {
-			Draw.scaled(g, "Version 1.8", 40, H - 21, 0.65f, 0xFF8A8A94, false);
+			Draw.scaled(g, "Version 1.9", 40, H - 21, 0.65f, 0xFF8A8A94, false);
 		} else {
 			Draw.round(g, 40, H - 23, role.length() * 5 + 8, 11, Modules.roleColor(role));
 			Draw.scaled(g, role, 44, H - 21, 0.7f, 0xFF15151A, false);
@@ -312,7 +321,15 @@ public class ClickGuiScreen extends Screen {
 			if (selected) Draw.round(g, chip.x(), y, chip.w(), chip.h(), Draw.accent(0x38));
 			String label = group.options()[chip.index()];
 			boolean picture = thumbnails(group);
-			if (picture) thumbnail(group, chip.index(), chip.x() + chip.w() / 2, y + 22).draw(g);
+			if (picture) {
+				Thumb thumb = thumbnail(group, chip.index());
+				if (thumb != null) {
+					g.getMatrices().pushMatrix();
+					g.getMatrices().translate((float) chip.x(), (float) y);
+					thumb.view().draw(g);
+					g.getMatrices().popMatrix();
+				}
+			}
 			float s = Math.min(0.72f, (chip.w() - 5f) / textRenderer.getWidth(label));
 			int ly = picture ? y + chip.h() - 9 : y + (chip.h() - 6) / 2;
 			Draw.scaled(g, label, chip.x() + (int) ((chip.w() - textRenderer.getWidth(label) * s) / 2), ly, s,
@@ -325,13 +342,15 @@ public class ClickGuiScreen extends Screen {
 		if (detail.preview() != Modules.Preview.NONE) preview(g);
 	}
 
-	/** Vorschaubild wird einmal gebaut und gemerkt */
-	private Preview3D thumbnail(Modules.Group group, int index, int x, int y) {
+	/** Vorschaubild wird einmal gerechnet und gemerkt (Koordinaten relativ zur Kachel) */
+	private Thumb thumbnail(Modules.Group group, int index) {
 		String id = detail.id();
-		StringBuilder key = new StringBuilder(group.key()).append(index).append('/').append(x).append(',').append(y);
+		StringBuilder key = new StringBuilder(group.key()).append(index);
 		for (Modules.Group other : detail.groups()) if (other.color()) key.append('c').append(other.index());
-		Preview3D cached = thumbnails.get(key.toString());
+		Thumb cached = thumbnails.get(key.toString());
 		if (cached != null) return cached;
+		if (thumbBudget <= 0) return null;
+		thumbBudget--;
 
 		Mesh head = new Mesh(), body = new Mesh(), root = new Mesh();
 		if (id.equals("killfx")) {
@@ -349,10 +368,18 @@ public class ClickGuiScreen extends Screen {
 		all.cubes.addAll(body.cubes);
 		all.cubes.addAll(root.cubes);
 		boolean behind = List.of("wings", "back", "tail").contains(id);
-		Preview3D view = Preview3D.fit(all, x, y, 48, 36, behind ? 3.4f : 0.55f);
-		if (thumbnails.size() > 300) thumbnails.clear();
-		thumbnails.put(key.toString(), view);
-		return view;
+		Preview3D view = Preview3D.fit(all, 29, 22, 48, 36, behind ? 3.4f : 0.55f);
+		Canvas canvas = new Canvas(2, 2, 54, 40);
+		view.bake(canvas);
+		if (thumbnails.size() > 200) clearThumbnails();
+		Thumb thumb = new Thumb(view, canvas);
+		thumbnails.put(key.toString(), thumb);
+		return thumb;
+	}
+
+	private void clearThumbnails() {
+		thumbnails.values().forEach(t -> t.canvas().close());
+		thumbnails.clear();
 	}
 
 	private void preview(DrawContext g) {
@@ -360,8 +387,20 @@ public class ClickGuiScreen extends Screen {
 		g.fillGradient(113, 200, 261, 281, 0x00000000, Draw.accent(0x40));
 		if (!dragging) yaw += dt * 0.7f;
 		boolean kill = detail.preview() == Modules.Preview.KILL;
+		// nur 30-mal pro Sekunde neu rechnen
+		long now = System.currentTimeMillis();
+		if (bigView == null || now - bigBuilt >= 33) {
+			bigBuilt = now;
+			buildPreview(kill);
+		}
+		bigView.draw(g);
+		if (kill) g.drawCenteredTextWithShadow(textRenderer, bigName, 187, 73, Draw.accent());
+		Draw.scaled(g, "Drag to rotate", 160, 272, 0.7f, 0xFF8A8A94, false);
+	}
+
+	private void buildPreview(boolean kill) {
 		float age = age();
-		Preview3D view = new Preview3D(187, kill ? 210 : 180, kill ? 1.3f : detail.id().equals("wings") ? 2.5f : 3.3f, 8, yaw);
+		Preview3D view = new Preview3D(187, kill ? 210 : 180, kill ? 1.3f : detail.id().equals("wings") ? 2.2f : 3.3f, 8, yaw);
 		SkinTextures textures = skin == null ? null : skin.get();
 
 		if (kill) {
@@ -381,7 +420,7 @@ public class ClickGuiScreen extends Screen {
 			}
 			if (textures != null && time < 4) view.player(textures.body().texturePath(), false);
 			view.add(effect);
-			g.drawCenteredTextWithShadow(textRenderer, name, 187, 73, Draw.accent());
+			bigName = name;
 		} else {
 			if (textures != null) view.player(textures.body().texturePath(), false);
 			Mesh head = new Mesh(), body = new Mesh(), root = new Mesh();
@@ -403,10 +442,9 @@ public class ClickGuiScreen extends Screen {
 			view.add(body);
 			view.add(root);
 		}
-		g.enableScissor(113, 69, 261, 281);
-		view.draw(g);
-		g.disableScissor();
-		Draw.scaled(g, "Drag to rotate", 160, 272, 0.7f, 0xFF8A8A94, false);
+		if (big == null) big = new Canvas(113, 69, 148, 212);
+		view.bake(big);
+		bigView = view;
 	}
 
 	private void themes(DrawContext g, double mx, double my) {
@@ -527,6 +565,7 @@ public class ClickGuiScreen extends Screen {
 	private void openDetail(Modules.Module module) {
 		detail = module;
 		scroll = 0;
+		bigView = null;
 		// Sachen auf dem Ruecken zuerst von hinten zeigen
 		boolean behind = List.of("wings", "back", "tail", "cape", "scarf").contains(module.id());
 		yaw = behind ? 3.6f : 0.5f;
@@ -733,6 +772,10 @@ public class ClickGuiScreen extends Screen {
 	@Override
 	public void removed() {
 		Config.save();
+		clearThumbnails();
+		if (big != null) big.close();
+		big = null;
+		bigView = null;
 	}
 
 	@Override
