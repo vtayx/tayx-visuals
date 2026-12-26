@@ -167,7 +167,9 @@ public class Modules {
 		add("serverpacks", 5, "Block Server Packs", "Keeps your textures; rejoin the server", false, Preview.NONE,
 			one("serverpacks.answer", "Tell the server", 0, "Pack loaded", "Declined"));
 		add("border", 5, "Light Border", "Replaces the laggy world border", false, Preview.NONE,
-			one("border.style", "Show as", 0, "Thin lines", "Hidden"));
+			one("border.style", "Show as", 0, "Thin lines", "Hidden"),
+			one("border.displays", "Server decorations", 0, "Keep", "Hide"));
+		add("chat", 5, "Client Chat", "#message goes to Tayx users only", false, Preview.NONE);
 		add("watermark", 2, "Watermark", "Tayx Visuals on screen", true, Preview.NONE);
 		add("fps", 2, "FPS Display", "Your frames per second", true, Preview.NONE);
 		add("coords", 2, "Coordinates", "Your XYZ position", false, Preview.NONE);

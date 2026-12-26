@@ -185,7 +185,7 @@ public class ClickGuiScreen extends Screen {
 		Draw.scaled(g, Draw.trim(client.getSession().getUsername(), 62), 40, H - 33, 0.85f, 0xFFFFFFFF, true);
 		String role = Modules.role(client.getSession().getUsername());
 		if (role == null) {
-			Draw.scaled(g, "Version 2.0", 40, H - 21, 0.65f, 0xFF8A8A94, false);
+			Draw.scaled(g, "Version 2.1", 40, H - 21, 0.65f, 0xFF8A8A94, false);
 		} else {
 			Draw.round(g, 40, H - 23, textRenderer.getWidth(role) * 7 / 10 + 8, 11, Modules.roleColor(role));
 			Draw.scaled(g, role, 44, H - 21, 0.7f, 0xFF15151A, false);
