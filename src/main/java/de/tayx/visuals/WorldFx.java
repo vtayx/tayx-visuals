@@ -7,6 +7,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.border.WorldBorder;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -96,6 +97,10 @@ public class WorldFx {
 			place(matrices, queue, mesh, fx.x() - camera.x, fx.y() - camera.y, fx.z() - camera.z);
 		}
 
+		if (Config.on("border") && Modules.group("border.style").index() == 0 && client.player != null) {
+			borderLines(matrices, camera, queue, client, partial);
+		}
+
 		if (TRAIL.size() > 2 && client.player != null && !client.options.getPerspective().isFirstPerson()) {
 			Mesh mesh = new Mesh();
 			int color = Modules.group("ribbon.color").argb();
@@ -120,6 +125,33 @@ public class WorldFx {
 			}
 			place(matrices, queue, mesh, head[0] - camera.x, head[1] - camera.y, head[2] - camera.z);
 		}
+	}
+
+	/** ein paar duenne Linien an den Seiten der Grenze, die in der Naehe sind */
+	private static void borderLines(MatrixStack matrices, Vec3d camera, OrderedRenderCommandQueue queue, MinecraftClient client, float partial) {
+		WorldBorder border = client.world.getWorldBorder();
+		double west = border.getBoundWest(), east = border.getBoundEast();
+		double north = border.getBoundNorth(), south = border.getBoundSouth();
+		double px = camera.x, pz = camera.z, base = Math.floor(client.player.getY());
+		double reach = 32;
+		Mesh mesh = new Mesh(); // Ursprung: (px, base, pz), 16 Einheiten = 1 Block
+		for (int side = 0; side < 4; side++) {
+			boolean alongZ = side < 2;
+			double at = side == 0 ? west : side == 1 ? east : side == 2 ? north : south;
+			double distance = Math.abs(at - (alongZ ? px : pz));
+			if (distance > reach) continue;
+			double mid = alongZ ? pz : px;
+			double from = Math.max(mid - reach, alongZ ? north : west), to = Math.min(mid + reach, alongZ ? south : east);
+			if (from >= to) continue;
+			float fixed = (float) (at - (alongZ ? px : pz)) * 16;
+			float a = (float) (from - mid) * 16, b = (float) (to - mid) * 16;
+			for (int line = 0; line < 3; line++) {
+				float y = line * 32 + 1;
+				if (alongZ) Effects.line(mesh, fixed, y, a, fixed, y, b, 0.6f, 0xFFFF4A4A);
+				else Effects.line(mesh, a, y, fixed, b, y, fixed, 0.6f, 0xFFFF4A4A);
+			}
+		}
+		if (!mesh.cubes.isEmpty()) place(matrices, queue, mesh, 0, base - camera.y, 0);
 	}
 
 	private static void place(MatrixStack matrices, OrderedRenderCommandQueue queue, Mesh mesh, double x, double y, double z) {

@@ -15,15 +15,18 @@ public class Modules {
 	public static final String OWNER = "7clanqueue";
 	private static final String[] DEVS = {"tp5qy", "tpadelete", "Bob1xZz"};
 
-	/** "OWNER", "DEV" oder null */
+	private static final String[] FRIENDS = {"kofi_6"};
+
+	/** "OWNER", "DEV", "FRIEND" oder null */
 	public static String role(String name) {
 		if (name.equalsIgnoreCase(OWNER)) return "OWNER";
 		for (String dev : DEVS) if (name.equalsIgnoreCase(dev)) return "DEV";
+		for (String friend : FRIENDS) if (name.equalsIgnoreCase(friend)) return "FRIEND";
 		return null;
 	}
 
 	public static int roleColor(String role) {
-		return "OWNER".equals(role) ? 0xFFFFD84A : 0xFF49E0E8;
+		return "OWNER".equals(role) ? 0xFFFFD84A : "DEV".equals(role) ? 0xFF49E0E8 : 0xFF7CF06A;
 	}
 
 	public static int hue(float h) {
@@ -163,6 +166,8 @@ public class Modules {
 			one("fpsboost.distance", "Render distance", 0, "Keep", "8 Chunks", "6 Chunks", "4 Chunks"));
 		add("serverpacks", 5, "Block Server Packs", "Keeps your textures; rejoin the server", false, Preview.NONE,
 			one("serverpacks.answer", "Tell the server", 0, "Pack loaded", "Declined"));
+		add("border", 5, "Light Border", "Replaces the laggy world border", false, Preview.NONE,
+			one("border.style", "Show as", 0, "Thin lines", "Hidden"));
 		add("watermark", 2, "Watermark", "Tayx Visuals on screen", true, Preview.NONE);
 		add("fps", 2, "FPS Display", "Your frames per second", true, Preview.NONE);
 		add("coords", 2, "Coordinates", "Your XYZ position", false, Preview.NONE);
