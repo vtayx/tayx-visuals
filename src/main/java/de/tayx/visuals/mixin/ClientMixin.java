@@ -4,6 +4,8 @@ import de.tayx.visuals.Chat;
 import de.tayx.visuals.Combat;
 import de.tayx.visuals.Config;
 import de.tayx.visuals.Cosmetics;
+import de.tayx.visuals.HitColor;
+import de.tayx.visuals.PackSky;
 import de.tayx.visuals.WorldFx;
 import de.tayx.visuals.Optimizer;
 import de.tayx.visuals.gui.TayxTitleScreen;
@@ -27,5 +29,7 @@ public class ClientMixin {
 		WorldFx.tick(client);
 		Optimizer.tick(client);
 		Chat.tick(client);
+		PackSky.tick(client);
+		HitColor.tick(client);
 	}
 }

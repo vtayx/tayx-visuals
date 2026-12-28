@@ -169,6 +169,10 @@ public class Modules {
 		add("border", 5, "Light Border", "Replaces the laggy world border", false, Preview.NONE,
 			one("border.style", "Show as", 0, "Thin lines", "Hidden"),
 			one("border.displays", "Server decorations", 0, "Keep", "Hide"));
+		add("packsky", 5, "No Pack Sky", "Normal sky with any texture pack", false, Preview.NONE,
+			one("packsky.shaders", "Pack shaders", 0, "Block", "Keep"));
+		add("hitcolor", 3, "Hit Color", "Color of the flash on hits", false, Preview.NONE,
+			color("hitcolor.color", 0), one("hitcolor.strength", "Strength", 1, "Soft", "Normal", "Strong"));
 		add("chat", 5, "Client Chat", "#message goes to Tayx users only", false, Preview.NONE);
 		add("watermark", 2, "Watermark", "Tayx Visuals on screen", true, Preview.NONE);
 		add("fps", 2, "FPS Display", "Your frames per second", true, Preview.NONE);
