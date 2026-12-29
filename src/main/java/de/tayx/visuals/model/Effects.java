@@ -9,7 +9,7 @@ import java.util.Random;
 public class Effects {
 	public static final String[] NAMES = {"Thunder Strike", "Soul Ascension", "Supernova", "Black Hole", "Dragon Spiral",
 		"Sword Rain", "Tombstone", "Frost Prison", "Phoenix", "Fireworks", "Shockwave", "Heart Burst", "Tornado",
-		"Coin Explosion", "Angel Beam", "Shatter", "Meteor", "Sakura Storm"};
+		"Coin Explosion", "Angel Beam", "Shatter", "Meteor", "Sakura Storm", "Force Field", "Rune Circle"};
 	/** Dauer in Ticks */
 	public static final int DURATION = 50;
 	private static final float TAU = (float) (Math.PI * 2);
@@ -38,12 +38,15 @@ public class Effects {
 			case 14 -> angel(m, p, r);
 			case 15 -> shatter(m, p, r);
 			case 16 -> meteor(m, p, r);
-			default -> sakura(m, p, r);
+			case 17 -> sakura(m, p, r);
+			case 18 -> forceField(m, p);
+			default -> runes(m, p);
 		}
 		m.pop();
-		// am Ende weich ausblenden
-		if (p > 0.8f) {
-			float fade = (1 - p) / 0.2f;
+		// am Anfang weich ein- und am Ende weich ausblenden
+		if (p > 0.75f || p < 0.08f) {
+			float fade = p < 0.08f ? 0.25f + 0.75f * p / 0.08f : (1 - p) / 0.25f;
+			fade = fade * fade * (3 - 2 * fade);
 			for (int i = first; i < m.cubes.size(); i++) {
 				Mesh.Cube c = m.cubes.get(i);
 				m.cubes.set(i, new Mesh.Cube(c.corners(), alpha(c.color(), (c.color() >>> 24) / 255f * fade), c.glow(), c.quad()));
@@ -134,6 +137,44 @@ public class Effects {
 		ring(m, 4 + out(p) * 40, -0.3f, 0.6f, 2.5f, 32, alpha(0x6FB8FF, 1 - p));
 		ring(m, 2 + out(p * 1.4f) * 24, -0.3f, 0.6f, 1.5f, 24, alpha(0xFFFFFF, 1 - p));
 		debris(m, p, r, 24, 34, -4, 2, 0xFFBFE3FF, 0xFF4A6A8A);
+	}
+
+	/** Kuppel aus Ringen, die sich aufbaut und zerplatzt */
+	private static void forceField(Mesh m, float p) {
+		float grow = out(p * 2.5f), burst = clamp((p - 0.7f) / 0.3f);
+		float radius = 26 * grow + 14 * out(burst);
+		for (int i = 0; i < 5; i++) {
+			float lat = i * 0.33f;
+			m.push();
+			m.rotateY(p * (i % 2 == 0 ? 3 : -3));
+			ring(m, radius * cos(lat), -radius * sin(lat) - 0.3f, 0.7f, 0.9f, 24, alpha(i % 2 == 0 ? 0x49E0E8 : 0x9B4DFF, 0.9f - burst * 0.6f));
+			m.pop();
+		}
+		for (int i = 0; i < 16; i++) {
+			float a = i * TAU / 16 + p * 2, h = (i % 4) * 0.3f + 0.15f;
+			shard(m, cos(a) * cos(h) * radius, -sin(h) * radius, sin(a) * cos(h) * radius, 2.4f * (1 - burst) + 0.4f, p * 8 + i, alpha(0xCFF8FF, 0.8f));
+		}
+	}
+
+	/** drehende Zauberkreise, aus denen Licht steigt */
+	private static void runes(Mesh m, float p) {
+		float open = out(p * 3);
+		for (int layer = 0; layer < 3; layer++) {
+			float y = -0.4f - layer * 14 * out(p * 1.5f);
+			m.push();
+			m.rotateY(p * (layer % 2 == 0 ? 4 : -5));
+			float radius = (22 - layer * 5) * open;
+			ring(m, radius, y, 0.6f, 1.2f, 32, alpha(0xC79BFF, 0.95f - layer * 0.2f));
+			for (int i = 0; i < 6; i++) {
+				float a = i * TAU / 6, b = a + TAU / 3;
+				line(m, cos(a) * radius, y, sin(a) * radius, cos(b) * radius, y, sin(b) * radius, 0.35f, alpha(0x9B4DFF, 0.85f));
+			}
+			m.pop();
+		}
+		for (int i = 0; i < 14; i++) {
+			float k = (i / 14f + p * 1.6f) % 1f, a = i * 2.4f;
+			shard(m, cos(a) * 14 * open, -k * 48, sin(a) * 14 * open, 2 * (1 - k) + 0.3f, p * 10 + i, alpha(0xE9D5FF, 1 - k));
+		}
 	}
 
 	/** Geist in Spielerform */

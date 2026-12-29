@@ -31,6 +31,10 @@ public class Optimizer {
 		set("blend", o.getBiomeBlendRadius(), on && what.selected(6), 0, Integer::valueOf);
 		set("weather", o.getWeatherRadius(), on && what.selected(7), 3, Integer::valueOf);
 		set("vignette", o.getVignette(), on && what.selected(8), false, Boolean::valueOf);
+		set("vsync", o.getEnableVsync(), on && what.selected(9), false, Boolean::valueOf);
+		set("maxfps", o.getMaxFps(), on && what.selected(9), 260, Integer::valueOf);
+		set("blur", o.getMenuBackgroundBlurriness(), on && what.selected(10), 0, Integer::valueOf);
+		set("glass", o.getImprovedTransparency(), on && what.selected(11), false, Boolean::valueOf);
 		int chunks = distance == 1 ? 8 : distance == 2 ? 6 : 4;
 		set("distance", o.getViewDistance(), on && distance > 0, chunks, Integer::valueOf);
 		set("simulation", o.getSimulationDistance(), on && distance > 0, 5, Integer::valueOf);

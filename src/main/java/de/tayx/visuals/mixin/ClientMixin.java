@@ -1,6 +1,5 @@
 package de.tayx.visuals.mixin;
 
-import de.tayx.visuals.Chat;
 import de.tayx.visuals.Combat;
 import de.tayx.visuals.Config;
 import de.tayx.visuals.Cosmetics;
@@ -28,7 +27,6 @@ public class ClientMixin {
 		Combat.tick(client);
 		WorldFx.tick(client);
 		Optimizer.tick(client);
-		Chat.tick(client);
 		PackSky.tick(client);
 		HitColor.tick(client);
 	}

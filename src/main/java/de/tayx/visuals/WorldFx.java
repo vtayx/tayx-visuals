@@ -127,29 +127,33 @@ public class WorldFx {
 		}
 	}
 
-	/** ein paar duenne Linien an den Seiten der Grenze, die in der Naehe sind */
+	/** nur ein paar Striche statt der Wand: hoechstens ein paar Dutzend kleine Boxen */
 	private static void borderLines(MatrixStack matrices, Vec3d camera, OrderedRenderCommandQueue queue, MinecraftClient client, float partial) {
 		WorldBorder border = client.world.getWorldBorder();
 		double west = border.getBoundWest(), east = border.getBoundEast();
 		double north = border.getBoundNorth(), south = border.getBoundSouth();
 		double px = camera.x, pz = camera.z, base = Math.floor(client.player.getY());
-		double reach = 32;
+		double reach = 24;
+		int color = Modules.group("border.color").argb();
 		Mesh mesh = new Mesh(); // Ursprung: (px, base, pz), 16 Einheiten = 1 Block
 		for (int side = 0; side < 4; side++) {
 			boolean alongZ = side < 2;
 			double at = side == 0 ? west : side == 1 ? east : side == 2 ? north : south;
-			double distance = Math.abs(at - (alongZ ? px : pz));
-			if (distance > reach) continue;
+			if (Math.abs(at - (alongZ ? px : pz)) > reach) continue;
 			double mid = alongZ ? pz : px;
 			double from = Math.max(mid - reach, alongZ ? north : west), to = Math.min(mid + reach, alongZ ? south : east);
 			if (from >= to) continue;
 			float fixed = (float) (at - (alongZ ? px : pz)) * 16;
-			float a = (float) (from - mid) * 16, b = (float) (to - mid) * 16;
-			for (int line = 0; line < 3; line++) {
-				float y = line * 32 + 1;
-				if (alongZ) Effects.line(mesh, fixed, y, a, fixed, y, b, 0.6f, 0xFFFF4A4A);
-				else Effects.line(mesh, a, y, fixed, b, y, fixed, 0.6f, 0xFFFF4A4A);
+			// senkrechte Striche alle 4 Bloecke, fest an der Welt
+			for (double along = Math.ceil(from / 4) * 4; along <= to; along += 4) {
+				float o = (float) (along - mid) * 16;
+				if (alongZ) Effects.line(mesh, fixed, -16, o, fixed, 80, o, 0.7f, color);
+				else Effects.line(mesh, o, -16, fixed, o, 80, fixed, 0.7f, color);
 			}
+			// eine Linie auf Augenhoehe
+			float a = (float) (from - mid) * 16, b = (float) (to - mid) * 16;
+			if (alongZ) Effects.line(mesh, fixed, 24, a, fixed, 24, b, 0.7f, color);
+			else Effects.line(mesh, a, 24, fixed, b, 24, fixed, 0.7f, color);
 		}
 		if (!mesh.cubes.isEmpty()) place(matrices, queue, mesh, 0, base - camera.y, 0);
 	}

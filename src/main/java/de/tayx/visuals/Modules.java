@@ -8,10 +8,11 @@ public class Modules {
 	public static final String[] CATEGORIES = {"Cosmetics", "Effects", "HUD", "Visual", "Pack Mixer", "Utility"};
 	public static final int MIXER = 4;
 
-	public static final String[] COLOR_NAMES = {"Purple", "Gold", "Black", "Red", "White", "Blue", "Green", "Pink", "Cyan", "Orange", "Rainbow"};
+	public static final String[] COLOR_NAMES = {"Purple", "Gold", "Black", "Red", "White", "Blue", "Green", "Pink", "Cyan", "Orange", "Rainbow", "Custom"};
 	public static final int[] COLORS = {0xFF9B4DFF, 0xFFE8B923, 0xFF2A2A30, 0xFFE0394B, 0xFFF0F0F5,
-		0xFF3B82F6, 0xFF3DDC6B, 0xFFFF7EC1, 0xFF35D6E8, 0xFFFF8A2B, 0xFFFF4FD8};
+		0xFF3B82F6, 0xFF3DDC6B, 0xFFFF7EC1, 0xFF35D6E8, 0xFFFF8A2B, 0xFFFF4FD8, 0xFF9B4DFF};
 	public static final int RAINBOW = 10;
+	public static final int CUSTOM = 11;
 	public static final String OWNER = "7clanqueue";
 	private static final String[] DEVS = {"tp5qy", "tpadelete", "Bob1xZz"};
 
@@ -61,7 +62,13 @@ public class Modules {
 		}
 
 		public int argb() {
+			if (index() == CUSTOM) return custom();
 			return index() == RAINBOW ? hue(System.currentTimeMillis() % 4000 / 4000f) : COLORS[index()];
+		}
+
+		/** selbst gemischter Farbton */
+		public int custom() {
+			return 0xFF000000 | Config.value(key + ".custom", 0x9B4DFF);
 		}
 	}
 
@@ -162,18 +169,19 @@ public class Modules {
 
 		add("fpsboost", 5, "FPS Boost", "Lowers costly graphics settings", false, Preview.NONE,
 			new Group("fpsboost.what", "What to lower (pick several)", new String[]{"No Clouds", "Few Particles",
-				"No Shadows", "Close Entities", "Flat Lighting", "Fast Leaves", "No Blending", "Less Rain", "No Vignette"}, true, 511),
+				"No Shadows", "Close Entities", "Flat Lighting", "Fast Leaves", "No Blending", "Less Rain", "No Vignette",
+				"VSync Off", "No Menu Blur", "Fast Glass", "Hide Far Items", "Cut Particles"}, true, 16383),
 			one("fpsboost.distance", "Render distance", 0, "Keep", "8 Chunks", "6 Chunks", "4 Chunks"));
 		add("serverpacks", 5, "Block Server Packs", "Keeps your textures; rejoin the server", false, Preview.NONE,
 			one("serverpacks.answer", "Tell the server", 0, "Pack loaded", "Declined"));
-		add("border", 5, "Light Border", "Replaces the laggy world border", false, Preview.NONE,
-			one("border.style", "Show as", 0, "Thin lines", "Hidden"),
+		add("border", 5, "Light Border", "Simple stripes instead of the laggy wall", false, Preview.NONE,
+			one("border.style", "Show as", 0, "Stripes", "Hidden"),
+			color("border.color", 3),
 			one("border.displays", "Server decorations", 0, "Keep", "Hide"));
 		add("packsky", 5, "No Pack Sky", "Normal sky with any texture pack", false, Preview.NONE,
 			one("packsky.shaders", "Pack shaders", 0, "Block", "Keep"));
 		add("hitcolor", 3, "Hit Color", "Color of the flash on hits", false, Preview.NONE,
 			color("hitcolor.color", 0), one("hitcolor.strength", "Strength", 1, "Soft", "Normal", "Strong"));
-		add("chat", 5, "Client Chat", "#message goes to Tayx users only", false, Preview.NONE);
 		add("watermark", 2, "Watermark", "Tayx Visuals on screen", true, Preview.NONE);
 		add("fps", 2, "FPS Display", "Your frames per second", true, Preview.NONE);
 		add("coords", 2, "Coordinates", "Your XYZ position", false, Preview.NONE);

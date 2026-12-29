@@ -52,6 +52,10 @@ public class ClickGuiScreen extends Screen {
 	private String status = "";
 	private boolean onlyInUse;
 	private boolean dragging;
+	/** Farbe, die gerade im Farbwaehler gemischt wird */
+	private Modules.Group picking;
+	private float hue, sat, val;
+	private int pickDrag; // 1 = Feld, 2 = Farbton-Leiste
 	private int scroll;
 	private int waiting; // 1 = Menuetaste, 2 = Zoomtaste
 	private float yaw = 0.5f;
@@ -185,7 +189,7 @@ public class ClickGuiScreen extends Screen {
 		Draw.scaled(g, Draw.trim(client.getSession().getUsername(), 62), 40, H - 33, 0.85f, 0xFFFFFFFF, true);
 		String role = Modules.role(client.getSession().getUsername());
 		if (role == null) {
-			Draw.scaled(g, "Version 2.2", 40, H - 21, 0.65f, 0xFF8A8A94, false);
+			Draw.scaled(g, "Version 2.3", 40, H - 21, 0.65f, 0xFF8A8A94, false);
 		} else {
 			Draw.round(g, 40, H - 23, textRenderer.getWidth(role) * 7 / 10 + 8, 11, Modules.roleColor(role));
 			Draw.scaled(g, role, 44, H - 21, 0.7f, 0xFF15151A, false);
@@ -299,9 +303,12 @@ public class ClickGuiScreen extends Screen {
 
 		List<Chip> chips = chips();
 		int offset = detailScroll(chips);
+		// Kacheln gleiten beim Oeffnen nach oben
+		float in = 1 - (1 - listAnim) * (1 - listAnim) * (1 - listAnim);
+		int rise = Math.round((1 - in) * 40);
 		g.enableScissor(110, 66, 450, 285);
 		for (Chip chip : chips) {
-			int y = chip.y() - offset;
+			int y = chip.y() - offset + rise;
 			if (y > 284 || y + chip.h() < 66) continue;
 			Modules.Group group = chip.group();
 			if (chip.index() < 0) {
@@ -313,7 +320,12 @@ public class ClickGuiScreen extends Screen {
 			boolean hover = my >= 66 && my < 285 && Draw.in(mx, my, chip.x(), y, chip.w(), chip.h());
 			if (group.color()) {
 				if (selected) Draw.round(g, chip.x() - 1, y - 1, 16, 16, 0xFFFFFFFF);
-				Draw.round(g, chip.x(), y, 14, 14, chip.index() == Modules.RAINBOW ? Modules.hue(age() / 80f) : Modules.COLORS[chip.index()]);
+				if (chip.index() == Modules.CUSTOM) {
+					for (int i = 0; i < 14; i++) g.fill(chip.x() + i, y, chip.x() + i + 1, y + 14, Modules.hue(i / 14f));
+					Draw.round(g, chip.x() + 3, y + 3, 8, 8, group.custom());
+				} else {
+					Draw.round(g, chip.x(), y, 14, 14, chip.index() == Modules.RAINBOW ? Modules.hue(age() / 80f) : Modules.COLORS[chip.index()]);
+				}
 				continue;
 			}
 			if (selected) Draw.round(g, chip.x() - 1, y - 1, chip.w() + 2, chip.h() + 2, Draw.accent());
@@ -340,13 +352,75 @@ public class ClickGuiScreen extends Screen {
 		g.disableScissor();
 
 		if (detail.preview() != Modules.Preview.NONE) preview(g);
+		if (picking != null) picker(g);
+	}
+
+	private static final int PX = 270, PY = 98, SW = 140, SH = 110;
+
+	private void picker(DrawContext g) {
+		Draw.round(g, PX - 8, PY - 26, 182, 176, Theme.get().panel());
+		Fx.border(g, PX - 8, PY - 26, 182, 176);
+		Draw.text(g, "Pick your color", PX, PY - 18, 0xFFFFFFFF);
+		// Saettigung nach rechts, Helligkeit nach unten
+		for (int x = 0; x < SW; x += 2) {
+			g.fillGradient(PX + x, PY, PX + x + 2, PY + SH, hsv(hue, x / (SW - 2f), 1), 0xFF000000);
+		}
+		for (int y = 0; y < SH; y += 2) g.fill(PX + SW + 10, PY + y, PX + SW + 24, PY + y + 2, Modules.hue(y / (float) SH));
+		int cx = PX + Math.round(sat * (SW - 1)), cy = PY + Math.round((1 - val) * (SH - 1));
+		Draw.round(g, cx - 4, cy - 4, 8, 8, 0xFFFFFFFF);
+		Draw.round(g, cx - 3, cy - 3, 6, 6, picking.custom());
+		int hy = PY + Math.round(hue * (SH - 1));
+		g.fill(PX + SW + 7, hy - 1, PX + SW + 27, hy + 2, 0xFFFFFFFF);
+		Draw.round(g, PX, PY + SH + 8, 24, 24, picking.custom());
+		Draw.text(g, String.format("#%06X", picking.custom() & 0xFFFFFF), PX + 32, PY + SH + 16, 0xFFFFFFFF);
+		Draw.round(g, PX + 108, PY + SH + 11, 56, 18, Draw.accent());
+		Draw.text(g, "Done", PX + 124, PY + SH + 16, 0xFF121215);
+	}
+
+	private static int hsv(float h, float s, float v) {
+		int pure = Modules.hue(h);
+		int rgb = 0xFF000000;
+		for (int shift = 0; shift <= 16; shift += 8) {
+			float c = (pure >> shift & 0xFF) / 255f;
+			rgb |= Math.round((1 - s + s * c) * v * 255) << shift;
+		}
+		return rgb;
+	}
+
+	private void openPicker(Modules.Group group) {
+		picking = group;
+		int c = group.custom();
+		float r = (c >> 16 & 0xFF) / 255f, gr = (c >> 8 & 0xFF) / 255f, b = (c & 0xFF) / 255f;
+		float max = Math.max(r, Math.max(gr, b)), d = max - Math.min(r, Math.min(gr, b));
+		val = max;
+		sat = max == 0 ? 0 : d / max;
+		float h = d == 0 ? 0 : max == r ? (gr - b) / d : max == gr ? 2 + (b - r) / d : 4 + (r - gr) / d;
+		hue = (h / 6 + 1) % 1;
+	}
+
+	private void pick(double mx, double my) {
+		if (pickDrag == 1) {
+			sat = (float) Math.max(0, Math.min(1, (mx - PX) / (SW - 1)));
+			val = 1 - (float) Math.max(0, Math.min(1, (my - PY) / (SH - 1)));
+		} else {
+			hue = (float) Math.max(0, Math.min(0.999, (my - PY) / (SH - 1)));
+		}
+		c().values.put(picking.key() + ".custom", hsv(hue, sat, val) & 0xFFFFFF);
+	}
+
+	private void closePicker() {
+		picking = null;
+		pickDrag = 0;
+		Config.save();
 	}
 
 	/** Vorschaubild wird einmal gerechnet und gemerkt (Koordinaten relativ zur Kachel) */
 	private Thumb thumbnail(Modules.Group group, int index) {
 		String id = detail.id();
 		StringBuilder key = new StringBuilder(group.key()).append(index);
-		for (Modules.Group other : detail.groups()) if (other.color()) key.append('c').append(other.index());
+		for (Modules.Group other : detail.groups()) {
+			if (other.color()) key.append('c').append(other.index() == Modules.RAINBOW ? "r" : Integer.toHexString(other.argb()));
+		}
 		Thumb cached = thumbnails.get(key.toString());
 		if (cached != null) return cached;
 		if (thumbBudget <= 0) return null;
@@ -565,6 +639,7 @@ public class ClickGuiScreen extends Screen {
 	private void openDetail(Modules.Module module) {
 		detail = module;
 		scroll = 0;
+		listAnim = 0;
 		bigView = null;
 		// Sachen auf dem Ruecken zuerst von hinten zeigen
 		boolean behind = List.of("wings", "back", "tail", "cape", "scarf").contains(module.id());
@@ -572,6 +647,7 @@ public class ClickGuiScreen extends Screen {
 	}
 
 	private void leaveDetail() {
+		if (picking != null) closePicker();
 		detail = null;
 		scroll = 0;
 		listAnim = 0;
@@ -638,6 +714,13 @@ public class ClickGuiScreen extends Screen {
 	}
 
 	private void clickDetail(double mx, double my, int button) {
+		if (picking != null) {
+			if (Draw.in(mx, my, PX, PY, SW, SH)) pickDrag = 1;
+			else if (Draw.in(mx, my, PX + SW + 6, PY, 22, SH)) pickDrag = 2;
+			else if (button == 1 || Draw.in(mx, my, PX + 108, PY + SH + 11, 56, 18) || !Draw.in(mx, my, PX - 8, PY - 26, 182, 176)) closePicker();
+			if (pickDrag != 0 && picking != null) pick(mx, my);
+			return;
+		}
 		if (button == 1 || Draw.in(mx, my, 112, 36, 46, 27)) {
 			leaveDetail();
 			return;
@@ -660,6 +743,7 @@ public class ClickGuiScreen extends Screen {
 			// beim Aussuchen gleich einschalten und anhoeren
 			if (!Config.on(detail.id()) && chip.group().selected(chip.index())) Config.toggle(detail.id());
 			HitSounds.preview(chip.group().key(), chip.index());
+			if (chip.group().color() && chip.index() == Modules.CUSTOM) openPicker(chip.group());
 			return;
 		}
 	}
@@ -716,6 +800,10 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+		if (pickDrag != 0 && picking != null) {
+			pick((click.x() - ox) / scale, (click.y() - oy) / scale);
+			return true;
+		}
 		if (!dragging) return false;
 		yaw += (float) (offsetX * 0.04);
 		return true;
@@ -724,11 +812,13 @@ public class ClickGuiScreen extends Screen {
 	@Override
 	public boolean mouseReleased(Click click) {
 		dragging = false;
+		pickDrag = 0;
 		return true;
 	}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+		if (picking != null) return true;
 		scroll = Math.max(0, scroll - (int) Math.signum(vertical));
 		return true;
 	}
@@ -742,6 +832,10 @@ public class ClickGuiScreen extends Screen {
 				Config.save();
 			}
 			waiting = 0;
+			return true;
+		}
+		if (input.key() == 256 && picking != null) {
+			closePicker();
 			return true;
 		}
 		if (input.key() == 256 && detail != null) {

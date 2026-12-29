@@ -14,14 +14,20 @@ import net.minecraft.util.Identifier;
 public class Cosmetics {
 	private static final AssetInfo.TextureAssetInfo[] CAPES = new AssetInfo.TextureAssetInfo[Modules.COLORS.length];
 	private static int age;
+	private static int customCape;
 
 	public static AssetInfo.TextureAssetInfo cape() {
 		int i = Modules.group("cape.color").index();
+		int custom = Modules.group("cape.color").custom();
+		if (i == Modules.CUSTOM && custom != customCape) {
+			CAPES[i] = null;
+			customCape = custom;
+		}
 		if (CAPES[i] == null) {
 			NativeImage image = new NativeImage(64, 32, true);
 			for (int y = 0; y < 32; y++) {
 				for (int x = 0; x < 64; x++) {
-					int base = i == Modules.RAINBOW ? Modules.hue((x + y) / 40f) : Modules.COLORS[i];
+					int base = i == Modules.RAINBOW ? Modules.hue((x + y) / 40f) : i == Modules.CUSTOM ? custom : Modules.COLORS[i];
 					image.setColorArgb(x, y, Mesh.shade(base, 1f - y / 45f));
 				}
 			}
@@ -29,7 +35,7 @@ public class Cosmetics {
 			for (int face : new int[]{1, 12}) {
 				for (int y = 0; y < 16; y++) {
 					for (int x = 0; x < 10; x++) {
-						int base = i == Modules.RAINBOW ? Modules.hue((x + y) / 24f) : Modules.COLORS[i];
+						int base = i == Modules.RAINBOW ? Modules.hue((x + y) / 24f) : i == Modules.CUSTOM ? custom : Modules.COLORS[i];
 						float fade = 1.1f - y / 22f;
 						boolean border = x == 0 || x == 9 || y == 0 || y == 15;
 						float diamond = Math.abs(x - 4.5f) + Math.abs(y - 8) * 0.8f;
