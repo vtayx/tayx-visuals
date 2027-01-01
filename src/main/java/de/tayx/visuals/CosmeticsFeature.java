@@ -9,8 +9,10 @@ import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 
-/** Zeichnet die 3D-Cosmetics am eigenen Spieler. */
+/** Zeichnet die 3D-Cosmetics am eigenen Spieler, den Strohhut bei allen mit Rang. */
 public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
 	public CosmeticsFeature(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> context) {
 		super(context);
@@ -20,10 +22,17 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
 	public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light,
 					   PlayerEntityRenderState state, float limbAngle, float limbDistance) {
 		MinecraftClient client = MinecraftClient.getInstance();
-		if (client.player == null || state.id != client.player.getId() || state.invisible || state.spectator) return;
+		if (client.player == null || client.world == null || state.invisible || state.spectator) return;
+		boolean self = state.id == client.player.getId();
+		Entity entity = client.world.getEntityById(state.id);
+		boolean straw = Config.on("rankhat") && entity instanceof PlayerEntity player
+			&& Modules.role(player.getName().getString()) != null;
+		if (!self && !straw) return;
 
 		Mesh head = new Mesh(), body = new Mesh(), root = new Mesh();
-		Models.build(Config::on, state.age, head, body, root);
+		// unter dem Strohhut keine anderen Huete
+		Models.build(id -> id.equals("rankhat") ? straw : self && Config.on(id)
+			&& !(straw && (id.equals("hat") || id.equals("chinahat") || id.equals("headwear"))), state.age, head, body, root);
 
 		if (!head.cubes.isEmpty()) {
 			matrices.push();

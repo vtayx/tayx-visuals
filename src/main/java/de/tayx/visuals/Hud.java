@@ -28,6 +28,8 @@ public class Hud {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		if (mc.player == null || mc.world == null || mc.options.hudHidden) return;
 		long now = System.currentTimeMillis();
+		Draw.pixelScale = mc.getWindow().getScaleFactor();
+		ScreenFx.render(g, mc, now);
 		if (Config.on("crosshair") && mc.options.getPerspective().isFirstPerson()) crosshair(g);
 
 		overlays(g, mc, now);

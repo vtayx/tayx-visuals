@@ -106,8 +106,7 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	public void renderBackground(DrawContext g, int mouseX, int mouseY, float delta) {
-		if (client.world == null) g.fill(0, 0, width, height, 0xFF0B0B0E);
-		else g.fill(0, 0, width, height, 0x90000000);
+		g.fill(0, 0, width, height, client.world == null ? 0xFF000000 : 0xB8000000);
 	}
 
 	private float animate(String key, float target, float speed) {
@@ -128,15 +127,18 @@ public class ClickGuiScreen extends Screen {
 		listAnim = Math.min(1f, listAnim + dt * 2.5f);
 		float t = open - 1;
 		float pop = 0.82f + 0.18f * (1 + 2.7f * t * t * t + 1.7f * t * t);
+		Draw.pixelScale = client.getWindow().getScaleFactor() * scale;
 		Fx.background(g, width, height);
 		g.getMatrices().pushMatrix();
 		g.getMatrices().translate(width / 2f, height / 2f);
 		g.getMatrices().scale(scale * pop, scale * pop);
 		g.getMatrices().translate(-W / 2f, -H / 2f);
 
-		Draw.round(g, 0, 0, W, H, Theme.get().bg());
-		g.fillGradient(2, 2, W - 2, 90, Draw.accent(0x1C), 0x00000000);
-		g.fill(105, 34, 106, H - 8, 0x30FFFFFF);
+		// Glaskante, darunter echtes Schwarz mit fliessenden Lichtern
+		Draw.round(g, -1, -1, W + 2, H + 2, 15, 0x50FFFFFF);
+		Draw.round(g, 0, 0, W, H, 14, Theme.get().bg());
+		liquid(g);
+		g.fill(105, 40, 106, H - 14, 0x20FFFFFF);
 		Fx.border(g, 0, 0, W, H);
 		header(g, mx, my);
 		sidebar(g, mx, my);
@@ -152,12 +154,23 @@ public class ClickGuiScreen extends Screen {
 		Fx.ripples(g);
 	}
 
+	/** drei Lichter, die langsam durchs Fenster treiben */
+	private void liquid(DrawContext g) {
+		float t = (System.currentTimeMillis() % 600_000L) / 1000f;
+		int first = Draw.accent() & 0xFFFFFF, second = Theme.get().second() & 0xFFFFFF;
+		g.enableScissor(3, 3, W - 3, H - 3);
+		Draw.glow(g, 110 + (float) Math.sin(t * 0.37f) * 90, 60 + (float) Math.cos(t * 0.53f) * 50, 150, 0x48000000 | first);
+		Draw.glow(g, 360 + (float) Math.cos(t * 0.29f) * 80, 230 + (float) Math.sin(t * 0.43f) * 50, 170, 0x40000000 | second);
+		Draw.glow(g, 240 + (float) Math.sin(t * 0.21f + 2) * 190, 150 + (float) Math.cos(t * 0.31f + 1) * 110, 100, 0x2A000000 | second);
+		g.disableScissor();
+	}
+
 	private void header(DrawContext g, double mx, double my) {
 		for (int i = 0; i < 5; i++) {
 			g.fill(14 - i, 12 + i, 15 + i, 13 + i, Draw.accent());
 			g.fill(14 - i, 20 - i, 15 + i, 21 - i, Draw.accent());
 		}
-		Fx.wave(g, "TAYX VISUALS", 24, 13, 0.9f);
+		Draw.scaled(g, "TAYX VISUALS", 24, 13, 0.9f, 0xFFFFFFFF, true);
 		Draw.round(g, 140, 6, 260, 22, Theme.get().panel());
 		tabX = tabX < 0 ? 143 + tab * 64 : Draw.approach(tabX, 143 + tab * 64, dt, 16);
 		Draw.round(g, Math.round(tabX), 8, 62, 18, Draw.accent(0x55));
@@ -189,7 +202,7 @@ public class ClickGuiScreen extends Screen {
 		Draw.scaled(g, Draw.trim(client.getSession().getUsername(), 62), 40, H - 33, 0.85f, 0xFFFFFFFF, true);
 		String role = Modules.role(client.getSession().getUsername());
 		if (role == null) {
-			Draw.scaled(g, "Version 2.3", 40, H - 21, 0.65f, 0xFF8A8A94, false);
+			Draw.scaled(g, "Version 2.4.1", 40, H - 21, 0.65f, 0xFF8A8A94, false);
 		} else {
 			Draw.round(g, 40, H - 23, textRenderer.getWidth(role) * 7 / 10 + 8, 11, Modules.roleColor(role));
 			Draw.scaled(g, role, 44, H - 21, 0.7f, 0xFF15151A, false);
@@ -319,7 +332,7 @@ public class ClickGuiScreen extends Screen {
 			boolean selected = group.selected(chip.index());
 			boolean hover = my >= 66 && my < 285 && Draw.in(mx, my, chip.x(), y, chip.w(), chip.h());
 			if (group.color()) {
-				if (selected) Draw.round(g, chip.x() - 1, y - 1, 16, 16, 0xFFFFFFFF);
+				if (selected) Draw.round(g, chip.x() - 1, y - 1, 16, 16, 8, 0xFFFFFFFF);
 				if (chip.index() == Modules.CUSTOM) {
 					for (int i = 0; i < 14; i++) g.fill(chip.x() + i, y, chip.x() + i + 1, y + 14, Modules.hue(i / 14f));
 					Draw.round(g, chip.x() + 3, y + 3, 8, 8, group.custom());
@@ -521,32 +534,24 @@ public class ClickGuiScreen extends Screen {
 		bigView = view;
 	}
 
+	/** 4 x 6 Karten, in jeder fliessen die zwei Farben */
 	private void themes(DrawContext g, double mx, double my) {
-		title(g, "Your", "Themes", "Click a theme to use it");
+		float t = (System.currentTimeMillis() % 600_000L) / 1000f;
 		for (int i = 0; i < Theme.ALL.length; i++) {
 			Theme theme = Theme.ALL[i];
-			int x = 112 + (i % 3) * 113, y = 72 + (i / 3) * 53;
-			boolean over = Draw.in(mx, my, x, y, 108, 48);
-			float hover = animate("t" + i, over ? 1 : 0, 14);
-			// Karten fliegen nacheinander ein
-			float in = Math.max(0, Math.min(1, listAnim * 3f - i * 0.16f));
-			float back = in - 1;
-			float grow = 1 + 2.7f * back * back * back + 1.7f * back * back;
-			g.getMatrices().pushMatrix();
-			g.getMatrices().translate(x + 54f, y + 24f);
-			g.getMatrices().scale(Math.max(0.01f, grow) * (1 + hover * 0.05f), Math.max(0.01f, grow) * (1 + hover * 0.05f));
-			g.getMatrices().translate(-54f, -24f);
-			if (i == Theme.selected()) {
-				float pulse = 0.5f + 0.5f * (float) Math.sin(age() * 0.25f);
-				Draw.round(g, -2, -2, 112, 52, Draw.mix(theme.color(), 0xFFFFFFFF, pulse * 0.5f));
-			}
-			Draw.round(g, 0, 0, 108, 48, theme.bg() | 0xFF000000);
-			Draw.round(g, 7, 8, 20, 20, theme.color());
-			Draw.text(g, theme.name(), 33, 14, 0xFFFFFFFF);
-			Draw.round(g, 7, 34, 94, 7, theme.panel());
-			int shine = (int) ((age() * 3 + i * 20) % 140) - 20;
-			g.fill(7 + Math.max(0, shine), 34, 7 + Math.max(0, Math.min(94, shine + 20)), 41, theme.color());
-			g.getMatrices().popMatrix();
+			int x = 112 + (i % 4) * 85, y = 68 + (i / 4) * 36;
+			boolean selected = i == Theme.selected();
+			float hover = animate("t" + i, Draw.in(mx, my, x, y, 81, 33) ? 1 : 0, 14);
+			Draw.round(g, x - 1, y - 1, 83, 35, 9, selected ? theme.color() : Draw.mix(0x18FFFFFF, 0x70FFFFFF, hover));
+			Draw.round(g, x, y, 81, 33, 8, 0xFF050507);
+			g.enableScissor(x + 1, y + 1, x + 80, y + 32);
+			float speed = 0.8f + hover * 1.6f;
+			Draw.glow(g, x + 40 + (float) Math.sin(t * speed + i) * 34, y + 8 + (float) Math.cos(t * speed * 1.3f + i) * 8, 34,
+				0xC0000000 | theme.color() & 0xFFFFFF);
+			Draw.glow(g, x + 40 - (float) Math.sin(t * speed * 0.8f + i * 2) * 34, y + 27, 30, 0xB0000000 | theme.second() & 0xFFFFFF);
+			g.disableScissor();
+			Draw.scaled(g, theme.name(), x + 7, y + 7, 0.85f, 0xFFFFFFFF, true);
+			Draw.scaled(g, selected ? "Selected" : "Click to use", x + 7, y + 21, 0.6f, selected ? 0xFFFFFFFF : 0xFF9A9AA4, false);
 		}
 	}
 
@@ -684,7 +689,7 @@ public class ClickGuiScreen extends Screen {
 		}
 		if (tab == 1) {
 			for (int i = 0; i < Theme.ALL.length; i++) {
-				if (Draw.in(mx, my, 112 + (i % 3) * 113, 72 + (i / 3) * 53, 108, 48)) {
+				if (Draw.in(mx, my, 112 + (i % 4) * 85, 68 + (i / 4) * 36, 81, 33)) {
 					c().theme = i;
 					Config.save();
 				}

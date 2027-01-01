@@ -13,7 +13,7 @@ import java.util.Map;
 public class Combat {
 	private static final Map<LivingEntity, Long> TARGETS = new HashMap<>();
 	public static int combo, kills;
-	private static long lastHit;
+	public static long lastHit, lastKill;
 
 	public static void attack(LivingEntity target) {
 		MinecraftClient client = MinecraftClient.getInstance();
@@ -58,6 +58,7 @@ public class Combat {
 			LivingEntity target = entry.getKey();
 			if (target.isDead()) {
 				kills++;
+				lastKill = now;
 				HitSounds.kill();
 				if (Config.on("killfx")) WorldFx.kill(target.getX(), target.getY(), target.getZ());
 				it.remove();

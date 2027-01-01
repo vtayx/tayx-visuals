@@ -125,6 +125,7 @@ public class Modules {
 		add("aura", 0, "Aura", "3D shapes around you", false, p,
 			multi("aura.style", "Style (pick several)", "Orbit", "Rings", "Crystals", "Rising", "Lightning", "Galaxy"), color("aura.color", 0));
 		add("chinahat", 0, "Cone Hat", "See-through glowing hat", false, p, color("chinahat.color", 10));
+		add("rankhat", 0, "Rank Straw Hat", "For Owner, Dev and Friend only", true, p);
 		add("cape", 0, "Cape", "Tayx cape", false, p, color("cape.color", 0));
 		add("trail", 0, "Particle Trail", "Particles behind you (F5)", false, Preview.NONE,
 			multi("trail.style", "Particles (pick several)", "Hearts", "Flames", "Notes", "Sparkles", "Snow", "Cherry", "Souls"));
@@ -182,6 +183,12 @@ public class Modules {
 			one("packsky.shaders", "Pack shaders", 0, "Block", "Keep"));
 		add("hitcolor", 3, "Hit Color", "Color of the flash on hits", false, Preview.NONE,
 			color("hitcolor.color", 0), one("hitcolor.strength", "Strength", 1, "Soft", "Normal", "Strong"));
+		add("hitmarker", 3, "Hit Marker", "A marker flashes when you hit", false, Preview.NONE, color("hitmarker.color", 4));
+		add("killbanner", 3, "Kill Banner", "Animated banner after a kill", false, Preview.NONE, color("killbanner.color", 1));
+		add("screenfx", 3, "Screen Particles", "Snow, petals and more on screen", false, Preview.NONE,
+			multi("screenfx.style", "Particles (pick several)", "Snow", "Petals", "Embers", "Bubbles"));
+		add("speedlines", 3, "Speed Lines", "Lines at the edges while sprinting", false, Preview.NONE);
+		add("hotbarglow", 3, "Hotbar Glow", "Lights up the selected slot", false, Preview.NONE, color("hotbarglow.color", 0));
 		add("watermark", 2, "Watermark", "Tayx Visuals on screen", true, Preview.NONE);
 		add("fps", 2, "FPS Display", "Your frames per second", true, Preview.NONE);
 		add("coords", 2, "Coordinates", "Your XYZ position", false, Preview.NONE);

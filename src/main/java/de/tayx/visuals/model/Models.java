@@ -13,6 +13,7 @@ public class Models {
 
 	public static void build(Predicate<String> show, float age, Mesh head, Mesh body, Mesh root) {
 		if (show.test("wings")) wings(body, age);
+		if (show.test("rankhat")) strawHat(head);
 		if (show.test("hat")) hats(head);
 		if (show.test("face")) face(head);
 		if (show.test("chinahat")) coneHat(head, age);
@@ -293,6 +294,46 @@ public class Models {
 	}
 
 	// ---------------------------------------------------------------- Kopf
+
+	/** breiter, flacher Strohhut mit geflochtenen Ringen und dunklem Band */
+	/** eckiger Strohhut mit Fransen */
+	private static void strawHat(Mesh m) {
+		int straw = 0xFFE8B448, light = 0xFFF4C860, shade = 0xFFC8923A, brown = 0xFF5E3C14, slate = 0xFF403C46;
+		// Kopfteil: brauner Kasten, graues Band, Strohdeckel
+		m.box(-5, -12.4f, -5, 5, -8.9f, 5, brown);
+		m.box(-5.25f, -10.5f, -5.25f, 5.25f, -9.4f, 5.25f, slate);
+		m.box(-5, -13.2f, -5, 5, -12.4f, 5, straw);
+		m.box(-3.6f, -13.35f, -3.6f, 3.6f, -13.2f, 3.6f, light);
+		// flache Krempe mit abgestuften Ecken
+		m.box(-8, -8.9f, -6, 8, -8.1f, 6, straw);
+		m.box(-6.5f, -8.9f, -8, 6.5f, -8.1f, -6, straw);
+		m.box(-6.5f, -8.9f, 6, 6.5f, -8.1f, 8, straw);
+		// Zacken, die vorne und hinten herunterhaengen
+		float[] drop = {1.1f, 2.0f, 2.6f, 2.3f, 1.4f};
+		for (int i = 0; i < drop.length; i++) {
+			float x = -6.5f + i * 2.75f;
+			m.box(x, -8.1f, -8, x + 2, -8.1f + drop[i], -7.2f, i % 2 == 0 ? straw : light);
+			m.box(x, -8.1f, 7.2f, x + 2, -8.1f + drop[4 - i], 8, i % 2 == 0 ? light : straw);
+		}
+		// an den Seiten: Halme, die schraeg nach aussen oben stehen
+		float[] len = {5.2f, 6.8f, 5.6f, 7.4f, 6.0f, 7.2f, 5.4f, 6.4f};
+		for (int side = -1; side <= 1; side += 2) {
+			m.push();
+			m.translate(side * 7.6f, -8.5f, 0);
+			m.rotateZ(side * -0.3f);
+			m.box(0, -0.4f, -6, side * 1.8f, 0.4f, 6, shade);
+			for (int i = 0; i < len.length; i++) {
+				float z = -6.3f + i * 1.8f;
+				m.box(side * 1.2f, -0.25f, z - 0.3f, side * len[i], 0.25f, z + 0.3f, i % 2 == 0 ? light : straw);
+			}
+			m.pop();
+			// kurze Zacken unter den Halmen
+			for (int i = 0; i < 4; i++) {
+				float z = -5.4f + i * 3.1f;
+				m.box(side * 7.2f, -8.1f, z, side * 8, -8.1f + (i % 2 == 0 ? 1.6f : 1.0f), z + 1.6f, shade);
+			}
+		}
+	}
 
 	private static void hats(Mesh m) {
 		int c = color("hat.color");
